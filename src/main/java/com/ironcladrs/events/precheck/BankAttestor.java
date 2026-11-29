@@ -10,6 +10,7 @@ import java.util.function.*;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.*;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
@@ -34,15 +35,22 @@ public class BankAttestor
     @Subscribe public void onWidgetLoaded(WidgetLoaded event)
     { if (event.getGroupId() == InterfaceID.BANKMAIN) { dismissed.clear(); } }
     public void listen(Consumer<Map<String, JsonObject>> listener) { this.listener = listener; }
+    private boolean dirty;
+    // Bank, inventory and equipment often change in the same tick: mark here, rebuild once per tick.
     @Subscribe public void onItemContainerChanged(ItemContainerChanged event)
     {
-        if (!consent.allows("bankPrechecks")) { return; }
         if (event.getContainerId() != InventoryID.BANK && cards.isEmpty()) { return; }
         if (event.getContainerId() != InventoryID.BANK && event.getContainerId() != InventoryID.INV && event.getContainerId() != InventoryID.WORN) { return; }
+        dirty = true;
+    }
+    @Subscribe public void onGameTick(GameTick event) { if (dirty) { dirty = false; rebuild(); } }
+    void rebuild()
+    {
+        if (!consent.allows("bankPrechecks")) { return; }
         ItemContainer bank = client.getItemContainer(InventoryID.BANK), inventory = client.getItemContainer(InventoryID.INV), worn = client.getItemContainer(InventoryID.WORN);
         if (bank == null || inventory == null || worn == null) { return; }
         cards.clear();
-        for (JsonElement eventValue : sync.state().events())
+        for (JsonElement eventValue : sync.state().eventsView())
         {
             if (!eventValue.isJsonObject()) { continue; }
             JsonObject eventData = eventValue.getAsJsonObject(); long eventId = Json.number(eventData, "id", -1);
@@ -72,7 +80,7 @@ public class BankAttestor
     {
         Map<Integer, Integer> askedCanonical = new LinkedHashMap<>(); JsonObject result = new JsonObject();
         for (JsonElement value : asked)
-        { int id = value.getAsInt(); if (id > 0) { askedCanonical.put(id, canonicalize.applyAsInt(id)); result.addProperty(Integer.toString(id), 0L); } }
+        { int id = value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() ? value.getAsInt() : -1; if (id > 0) { askedCanonical.put(id, canonicalize.applyAsInt(id)); result.addProperty(Integer.toString(id), 0L); } }
         for (Item[] container : containers)
         { for (Item item : container)
         { if (item == null || item.getId() < 0 || item.getQuantity() <= 0) { continue; }
@@ -97,7 +105,7 @@ public class BankAttestor
     }
     public void dismiss(long eventId, long precheckId)
     { String key = key(eventId, precheckId); dismissed.add(key); cards.remove(key); publish(); }
-    public void reset() { cards.clear(); automatic.clear(); submitted.clear(); dismissed.clear(); publish(); }
+    public void reset() { dirty = false; cards.clear(); automatic.clear(); submitted.clear(); dismissed.clear(); publish(); }
     private static String key(long eventId, long precheckId) { return eventId + ":" + precheckId; }
     private void publish()
     {

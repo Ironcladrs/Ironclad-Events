@@ -23,16 +23,17 @@ public final class Filters
     public final int levelMinimum, levelInterval, totalLevelInterval, screenshotScale;
     public final ClueTier clueMinTier;
     public final int rarityOverride;
-    public final boolean rarityAndValue, sendPkLoot, ignoreSafeDeaths;
+    public final boolean rarityAndValue, ignoreSafeDeaths;
     public final Set<com.ironcladrs.events.SafeDeathException> safeDeathExceptions;
     public final com.ironcladrs.events.CombatTaskTier combatTaskMinTier;
     public final com.ironcladrs.events.DiaryTier diaryMinTier;
 
+    /** The shared, cached rules for this state; handlers use this, not the constructor. */
+    public static Filters of(IroncladEventsConfig config, SessionState state) { return Rules.of(config, state).filters; }
     public Filters(IroncladEventsConfig config, SessionState state)
     {
-        JsonObject preset = Json.object(state.sync(), "clanPreset");
-        if (preset.size() == 0) { preset = Json.object(state.hello(), "clanPreset"); }
-        clan = config.useClanSettings() && Json.number(preset, "version", 0) == 1;
+        JsonObject preset = state.clanPreset();
+        clan = config.useClanSettings() && preset.size() > 0;
         JsonObject f = clan ? Json.object(preset, "filters") : new JsonObject();
         alwaysSend = names(text(f, "alwaysSendItems", config.alwaysSendItems()));
         screenshotMinValue = number(f, "screenshotMinValue", config.screenshotMinValue(), 0, Integer.MAX_VALUE);
@@ -48,7 +49,6 @@ public final class Filters
         clueMinTier = f.has("clueMinTier") ? ClueTier.of(Json.text(f, "clueMinTier")) : config.clueMinTier();
         rarityOverride = (int) number(f, "rarityOverride", config.rarityOverride(), 0, 10_000_000);
         rarityAndValue = flag(f, "rarityAndValue", config.rarityAndValue());
-        sendPkLoot = flag(f, "sendPkLoot", config.sendPkLoot());
         ignoreSafeDeaths = flag(f, "ignoreSafeDeaths", config.ignoreSafeDeaths());
         if (f.has("safeDeathExceptions"))
         {

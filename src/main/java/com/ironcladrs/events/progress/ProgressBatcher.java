@@ -35,7 +35,7 @@ public class ProgressBatcher
     {
         if (!consent.allows("progress")) { activeSeconds.clear(); observedAt = null; return; }
         Set<Long> liveIds = new HashSet<>();
-        for (JsonElement value : sync.state().events())
+        for (JsonElement value : sync.state().eventsView())
         { if (value.isJsonObject() && SessionState.inWindow(value.getAsJsonObject(), now)) { liveIds.add(Json.number(value.getAsJsonObject(), "id", -1)); } }
         long elapsed = observedAt == null ? 0 : Math.max(0, Math.min(2, java.time.Duration.between(observedAt, now).getSeconds())); observedAt = now;
         activeSeconds.keySet().retainAll(liveIds); for (long id : liveIds) { activeSeconds.merge(id, elapsed, Long::sum); }
@@ -56,7 +56,7 @@ public class ProgressBatcher
     private Set<String> tracked(String key, Instant at)
     {
         Set<String> result = new HashSet<>();
-        for (JsonElement value : sync.state().events())
+        for (JsonElement value : sync.state().eventsView())
         { if (value.isJsonObject() && SessionState.inWindow(value.getAsJsonObject(), at))
         { for (JsonElement metric : Json.array(Json.object(value.getAsJsonObject(), "metrics"), key)) { if (metric.isJsonPrimitive()) { result.add(Json.norm(metric.getAsString())); } } } }
         return result;

@@ -37,7 +37,7 @@ public class Screenshots
         Capture capture = new Capture(generation, callback); captures.add(capture);
         capture.timeout = work.schedule(() -> clientThread.invoke(() -> finish(capture, null)), 5);
         int limit = sync.state().limit("screenshotBytes", 1_500_000, 64_000, 1_500_000);
-        int scale = new com.ironcladrs.events.filters.Filters(config, sync.state()).screenshotScale;
+        int scale = com.ironcladrs.events.filters.Filters.of(config, sync.state()).screenshotScale;
         drawManager.requestNextFrameListener(frame -> {
             if (capture.done.get() || generation != guard.generation() || frame.getWidth(null) <= 0 || frame.getHeight(null) <= 0) { return; }
             // DrawManager hands listeners a stable frame; copy before retaining it for background work.

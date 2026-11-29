@@ -65,7 +65,8 @@ public final class IroncladPanel extends PluginPanel
         if (this.state.feature("prechecks") != state.feature("prechecks") || this.state.feature("bankPrechecks") != state.feature("bankPrechecks"))
         { precheckViews.clear(); precheckSchemas.clear(); }
         boolean changed = this.state.linked != state.linked || !this.state.message.equals(state.message)
-            || !this.state.sync().equals(state.sync()) || !this.state.hello().equals(state.hello());
+            // Compared in place: copying both payloads on the Swing thread for every poll was wasted work.
+            || !this.state.syncView().equals(state.syncView()) || !this.state.helloView().equals(state.helloView());
         this.state = state; this.unsent = unsent; this.actions = actions;
         if (changed) { render(); } else if (footer != null) { footer.state(state); footer.unsent(unsent); }
     }

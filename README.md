@@ -21,15 +21,15 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Event tile drops | When a drop matches a tile or target in a live event you are rostered in, file the claim for you: items, source, kill count and time. Staff still review every claim. If this is off, matching drops are not sent at all. |
 | Wall of Fame drops | Send other drops worth at least the Wall of Fame minimum so they are posted on the clan's Wall of Fame. Off: event drops still file, but are never posted to the wall by this plugin. |
 | Screenshots on drops | Add a screenshot of your whole game window, chat included, to each drop sent above, as proof for staff. |
-| Bank prechecks | When an event precheck asks how many of an item you own, open your bank and the side panel shows the exact counts it will send. Nothing is sent until you press Send. Only the asked items are counted, from bank, inventory and equipment. |
+| Bank prechecks | When an event precheck asks how many of an item you own, open your bank and the side panel shows the exact counts it will send. Nothing is sent until you press Send, unless you chose Send automatically for that event: then later bank changes for that event send on their own. Only the asked items are counted, from bank, inventory and equipment. |
 | Live event progress | During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man. |
 | Collection log | Send which collection log slots you have and how many, when you open your log and when you get a new slot. Used by Collection Log Hunt, collection prechecks and your site profile. Open your log once so it can be read. |
 | Combat achievements | Send your combat achievement tier totals and the IDs of tasks you have completed, when they change. Used for your profile and events that ask for CA tiers. |
-| Quests and diaries | Send each quest's state (not started, started, finished) and which achievement diary tiers you have done. Used to check event requirements. |
+| Quests and diaries | Send each quest's state (not started, started, finished) and which achievement diary tiers you have done. Quests are read when you log in and when you finish one. Used to check event requirements. |
 | Levels and account type | Send your skill levels and whether you are an ironman, hardcore or group ironman. Used for your profile and event requirements. |
 | Submit personal bests | When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder. Staff approve it before it shows. |
 | Screenshots on PBs | Add a screenshot of your whole game window, chat included, to each personal best sent, as proof for staff. |
-| Relay clan chat | Copy the Ironclad clan channel to the clan's Discord, as Clan Chat Webhooks does: members' messages (sender, rank, account type, text and time) and the clan's system broadcasts. Guest, friends, public and private chat are never sent. |
+| Relay clan chat | Copy the Ironclad clan channel to the clan's Discord, as Clan Chat Webhooks does: members' messages (sender, rank, account type, text and time). The clan's system broadcasts (drops, levels, pets, joins) are added only if you turn on Include clan broadcasts, which starts off. Guest, friends, public and private chat are never sent. |
 | Announce my deaths | Post your own deaths to the clan's Wall of Shame in Discord. No location, killer names or item losses are sent. |
 | Screenshots on deaths | Also post a screenshot of your game window, chat included, with each death. Anyone in the clan Discord channel can see it. |
 | Announce my pets | When you get a pet, send the game's pet message so the clan can celebrate it in Discord. |
@@ -37,7 +37,7 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Share clue completions | Send the tier and your completion count each time you finish a clue, for clan clue stats. |
 | Announce combat tasks | Announce each combat achievement task you complete, with its tier and name. |
 | Announce diaries | Announce each achievement diary tier you finish, with its area. |
-| Send PK loot | Send loot from player kills to the Wall of Fame as "Player kill". The other player's name is never sent. |
+| Send PK loot | Send loot from player kills to the Wall of Fame as "Player kill". The other player's name is never sent. Needs Wall of Fame drops on. Only your own switch counts: clan filters never turn it on. |
 
 Connect and all twenty upload settings are off by default and carry RuneLite’s full third-party-server warning. After linking, the panel's **Use clan defaults** button turns on the uploads the clan recommends in one press, after one confirmation that names each one and repeats the warning. Picture prechecks are explicit **Capture → preview → Send** actions; they do not depend on the automatic-screenshot switch. Bank rules may approve exact matches automatically; mismatches go to staff. A staff-selected collection-log precheck can use a fresh synced snapshot as evidence for review.
 

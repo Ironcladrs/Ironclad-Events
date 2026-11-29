@@ -37,7 +37,7 @@ public class ApiClientTest
         RecordedRequest sent = server.takeRequest(5, TimeUnit.SECONDS);
         assertEquals("Bearer " + TestSupport.identity().key(), sent.getHeader("Authorization"));
         assertFalse(sent.getPath().contains(TestSupport.identity().key())); assertTrue(sent.getPath().contains("accountHash=123"));
-        assertEquals("v1", sent.getHeader("If-None-Match")); assertEquals("1.0.0", sent.getHeader("X-Ironclad-Plugin"));
+        assertEquals("v1", sent.getHeader("If-None-Match")); assertEquals(com.ironcladrs.events.api.ApiClient.VERSION, sent.getHeader("X-Ironclad-Plugin"));
     }
     @Test public void redirectToAnotherHostIsNeverFollowed() throws Exception
     {

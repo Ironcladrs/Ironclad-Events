@@ -213,7 +213,7 @@ public interface IroncladEventsConfig extends Config
 
     @ConfigItem(section = chatSection, keyName = "relayBroadcasts", name = "Include clan broadcasts", position = 1,
         description = "Also relay the clan's system broadcasts (drops, levels, pets, joins and leaves). Off: only members' typed messages.")
-    default boolean relayBroadcasts() { return true; }
+    default boolean relayBroadcasts() { return false; }
 
     // ── 8. Deaths ────────────────────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = deathsSection, keyName = "autoDeaths", name = "Announce my deaths", position = 0,

@@ -22,7 +22,7 @@ public class SyncService
     @Inject private com.ironcladrs.events.filters.RarityTable rarity;
     private SessionState state = SessionState.empty("Connect in settings to get started.");
     private Consumer<SessionState> listener = ignored -> {};
-    private boolean busy, blocked;
+    private boolean busy, blocked, switchesStale;
     private long generation = -1;
     private Instant next = Instant.EPOCH, lastManual = Instant.EPOCH, lastRead = Instant.EPOCH;
     private int failures;
@@ -34,7 +34,7 @@ public class SyncService
     public void reset()
     {
         generation = guard.generation(); busy = false; blocked = false; failures = 0;
-        cursor = ""; etag = ""; next = Instant.EPOCH; lastRead = Instant.EPOCH;
+        cursor = ""; etag = ""; next = Instant.EPOCH; lastRead = Instant.EPOCH; switchesStale = false;
         notices.reset();
         publish(SessionState.empty(!config.connect() ? "Connect in settings to get started."
             : guard.identity() == null ? "Log in on a standard world with a valid plugin key." : "Connecting…"));
@@ -44,15 +44,21 @@ public class SyncService
         guard.refresh();
         if (generation != guard.generation()) { reset(); }
         if (guard.identity() == null || blocked || busy || now.isBefore(next)) { return; }
-        if (!state.linked) { hello(now); } else { sync(now); }
+        if (!state.linked) { hello(now, false); } else if (switchesStale) { hello(now, true); } else { sync(now); }
     }
+    /**
+     * An upload switch changed: tell the site on the next pulse (it shows members which are on),
+     * keeping the session and its events. Several switches changed together send one hello.
+     */
+    public void switchesChanged() { switchesStale = true; }
     public void manual(Instant now)
     {
         if (now.isBefore(lastManual.plusSeconds(10)) || now.isBefore(lastRead.plusSeconds(20))) { return; }
         lastManual = now; next = now; tick(now);
     }
-    private void hello(Instant now)
+    private void hello(Instant now, boolean refresh)
     {
+        switchesStale = false;
         JsonObject switches = Json.obj("connect", config.connect());
         for (String key : IroncladEventsConfig.UPLOAD_KEYS) { switches.addProperty(key, IroncladEventsConfig.upload(config, key)); }
         JsonObject payload = Json.obj("pluginVersion", ApiClient.VERSION, "switches", switches, "idempotencyKey", UUID.randomUUID());
@@ -64,6 +70,7 @@ public class SyncService
             { blocked = true; publish(SessionState.empty("Update Ironclad Events to connect.")); return; }
             failures = 0; next = Instant.EPOCH;
             JsonObject hello = result.data.deepCopy(); rarity.update(Json.object(hello, "rarity")); hello.remove("rarity");
+            if (refresh) { publish(new SessionState(true, state.message, state.syncedAt, hello, state.syncView())); return; }
             publish(new SessionState(true, "Connected", null, hello, new JsonObject()));
             tick(Instant.now());
         });
@@ -76,7 +83,7 @@ public class SyncService
             if (result.status == 304)
             {
                 failures = 0; next = Instant.now().plusSeconds(interval(Instant.now()));
-                publish(new SessionState(true, "Connected", Instant.now(), state.hello(), state.sync())); return;
+                publish(new SessionState(true, "Connected", Instant.now(), state.helloView(), state.syncView())); return;
             }
             if (!result.success()) { failure(result, Instant.now()); return; }
             failures = 0;
@@ -85,29 +92,33 @@ public class SyncService
             JsonObject hello = state.hello();
             if (result.data.has("features")) { hello.add("features", Json.object(result.data, "features")); }
             publish(new SessionState(true, "Connected", Instant.now(), hello, result.data));
-            notices.accept(Json.array(result.data, "notices"));
+            // Scheduled before the notices: a bad notice must not cause an immediate re-poll (audit BUG-6).
             next = Instant.now().plusSeconds(interval(Instant.now()));
+            notices.accept(Json.array(result.data, "notices"));
         });
     }
     private void failure(ApiClient.Result result, Instant now)
     {
         failures++;
         next = now.plusSeconds(Math.max(result.status == 429 ? result.retryAfter() : 0, backoff(failures)));
-        if (!result.retryable()) { blocked = true; }
-        boolean linked = state.linked && result.retryable();
-        publish(new SessionState(linked, result.message(), state.syncedAt, state.hello(), state.sync()));
+        // Only a bad key, an unlinked account or an outdated plugin stops syncing until the member acts;
+        // any other error (a passing 400 or 404 during a site deploy) backs off and tries again (audit BUG-4).
+        if (blocks(result.status)) { blocked = true; }
+        boolean linked = state.linked && !blocks(result.status);
+        publish(new SessionState(linked, result.message(), state.syncedAt, state.helloView(), state.syncView()));
     }
     private int interval(Instant now)
     {
         boolean active = state.hasLiveEvent(now);
-        for (JsonElement value : state.events())
+        for (JsonElement value : state.eventsView())
         {
             if (!value.isJsonObject()) { continue; }
             Instant start = Json.time(Json.text(value.getAsJsonObject(), "startsAt"));
             if (start != null && start.isAfter(now) && !start.isAfter(now.plusSeconds(3600))) { active = true; }
         }
-        return Json.bounded(Json.object(state.hello(), "poll"), active ? "liveSec" : "idleSec", active ? 60 : 600, 20, 3600);
+        return Json.bounded(Json.object(state.helloView(), "poll"), active ? "liveSec" : "idleSec", active ? 60 : 600, 20, 3600);
     }
+    public static boolean blocks(int status) { return status == 401 || status == 403 || status == 426; }
     public static int backoff(int failures) { return Math.min(600, 20 * (1 << Math.min(5, Math.max(0, failures - 1)))); }
     public static int compareVersions(String left, String right)
     {

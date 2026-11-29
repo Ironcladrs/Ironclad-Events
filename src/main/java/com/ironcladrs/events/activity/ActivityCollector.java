@@ -25,7 +25,7 @@ public class ActivityCollector
     @Inject private Outbox outbox;
     @Inject private com.ironcladrs.events.IroncladEventsConfig config;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
-    private com.ironcladrs.events.filters.Filters filters() { return new com.ironcladrs.events.filters.Filters(config, sync.state()); }
+    private com.ironcladrs.events.filters.Filters filters() { return com.ironcladrs.events.filters.Filters.of(config, sync.state()); }
     /** The level the rules count: real, or virtual (100-126 from XP) when that setting is on. */
     private int levelOf(Skill skill, boolean virtual)
     { return virtual ? Math.min(126, Experience.getLevelForXp(client.getSkillExperience(skill))) : client.getRealSkillLevel(skill); }

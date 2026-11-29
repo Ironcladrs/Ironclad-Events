@@ -19,7 +19,6 @@ Development validation only. No agent logged into or played RuneScape. No produc
 
 The full suites cover shared claim routing, cross-minute and two-feed receipts, later proof enrichment, bank approval/mismatch/teardown, collection evidence, snapshot merging/source precedence, provisional confirmation/mismatch, PB review/pending replacement/ambiguous aliases, chat de-duplication, owner-only management and private proof access. Client tests cover opt-in defaults, standard-world identity, account-transition buffer clearing, upload retries, redirect refusal, API mapping, matching/collection, bank folding, PB/KC parsing, other-player log exclusion, screenshot bounds/timeouts, sync/backoff/feature changes, UI URL/HTML guards and immutable list caps.
 
-Review screenshots and raw local logs are retained under `/workspace/ironclad-review` and `/tmp/ironclad-*.log` in this workspace. They contain synthetic test identities and no production keys. The owner’s remaining acceptance steps are in [MANUAL_TESTS](MANUAL_TESTS.md). A successful build does not establish game-widget timing or complete chat-parser coverage.
 
 Owner amendment coverage: local-player deaths with independent screenshot consent, Dink/plugin death pairing without collapsing distinct rapid plugin deaths, quiet login baselines for milestones, typed clue/pet activity, 30-day expiry and member erasure, and revealed progress projections for all twelve event engines. Activity never enters event scoring.
 
@@ -32,3 +31,15 @@ Scrolling regression (2026-11-18): the owner's long-event screenshot exposed the
 Owner setup screenshot follow-up: setup switches use explicit On/Off words, completed tasks use Done, and server apostrophes are rendered as ASCII in wrapped text because the owner's RuneLite font did not render the former glyphs. Full Java build: 53 tests pass.
 
 Precheck preview follow-up (2026-11-18): View full size opens the original capture in a bounded scroll pane without sending it. A Swing regression verifies a 1600×1000 capture retains its pixels and scrolls in both directions. Full Java 11 build: 54 tests pass. Owner confirmed plugin-only drop screenshots and approval status/chat/desktop notifications. Bank-count testing is not yet accepted: the observed precheck was configured for picture evidence, and bank rules require item-linked fields plus explicit staff enablement before event start.
+
+## Release 1.1.0: audit fixes (2026-11-28)
+
+Development validation only; no agent played. Fixes the findings kept from the outside audit (`docs/FIX_PLAN.md`).
+
+| Check | Observed result |
+| --- | --- |
+| Java 11 build | `./gradlew build` successful; every JUnit test passes, including `AuditFixesTest` and `ConfigChangeTest`. |
+| Game-thread cost | `Consent.allows` on a full-size payload (30 events × 300 tasks): about 1.4 ms per call before (two full payload copies), about 0.02 ms after. 10,000 checks build the rules once. |
+| Consent | A clan preset with `sendPkLoot: true` and the member's switch off: no PK upload. The website no longer sends that filter. Clan broadcasts start off. |
+| Review API scan | No reflection, process or thread APIs in main code; exactly one `menuAction`, in CollectionLogReader. |
+

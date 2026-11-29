@@ -34,7 +34,7 @@ public class DeathListener
             if (here != null) { region = net.runelite.api.coords.WorldPoint.fromLocalInstance(client, here).getRegionID(); }
         }
         catch (RuntimeException ignored) { region = -1; /* Location unknown: announce as usual. */ }
-        com.ironcladrs.events.filters.Filters filters = new com.ironcladrs.events.filters.Filters(config, sync.state());
+        com.ironcladrs.events.filters.Filters filters = com.ironcladrs.events.filters.Filters.of(config, sync.state());
         if (region >= 0 && filters.ignoresDeathIn(region)) { return; }
         // Nothing lost: not Wall of Shame material (Dink's rules, SafeDeaths), unless chosen to still count.
         if (region >= 0 && filters.ignoreSafeDeaths && SafeDeaths.safe(client, region, filters.safeDeathExceptions)) { return; }
