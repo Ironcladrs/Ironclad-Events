@@ -47,7 +47,7 @@ public class ChatNotices
                 case "claim_recorded": filed(item, label, Json.text(notice, "claimKind") + ":" + Json.text(notice, "claimId")); break;
                 case "claim_approved":
                     JsonArray lines = Json.array(notice, "lines");
-                    line(item + " approved for " + label + ". " + (lines.size() > 0 ? Json.safe(lines.get(0).getAsString()) : "")); break;
+                    line(item + " approved for " + label + ". " + (lines.size() > 0 && lines.get(0).isJsonPrimitive() ? Json.safe(lines.get(0).getAsString()) : "")); break;
                 case "claim_denied": line(item + " for " + label + " was denied: " + reason); break;
                 case "precheck_passed": line("precheck \"" + label + "\" passed."); break;
                 case "precheck_needs_review": line("precheck \"" + label + "\" needs a staff look."); break;

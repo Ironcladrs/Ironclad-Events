@@ -19,8 +19,7 @@ public final class ClanSettingsCard extends JPanel
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setAlignmentX(LEFT_ALIGNMENT);
         setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR); setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
-        JsonObject preset = Json.object(state.sync(), "clanPreset");
-        if (preset.size() == 0) { preset = Json.object(state.hello(), "clanPreset"); }
+        JsonObject preset = state.clanPreset();
         final JsonObject snapshot = preset.deepCopy();
         Ui.heading(this, "Clan defaults");
         if (Json.number(preset, "version", 0) != 1)
@@ -63,8 +62,7 @@ public final class ClanSettingsCard extends JPanel
     }
     public static JsonObject preset(SessionState state)
     {
-        JsonObject preset = Json.object(state.sync(), "clanPreset");
-        return (preset.size() == 0 ? Json.object(state.hello(), "clanPreset") : preset).deepCopy();
+        return state.clanPreset().deepCopy();
     }
     /** Positions in UPLOAD_KEYS the clan recommends that are still off. */
     public static List<Integer> missing(IroncladEventsConfig config, JsonObject preset)
@@ -103,7 +101,7 @@ public final class ClanSettingsCard extends JPanel
             {"alwaysSendItems", "Always send these items"}, {"screenshotMinValue", "Screenshot drops worth at least (gp)"}, {"sendClueLoot", "Send clue scroll loot"}, {"screenshotScale", "Screenshot size (%)"},
             {"relayBroadcasts", "Relay clan broadcasts"}, {"ignoredDeathRegions", "Ignore deaths in these regions"}, {"petDuplicates", "Announce duplicate pets"}, {"levelMinimum", "Lowest level announced"},
             {"levelInterval", "Announce every N levels"}, {"virtualLevels", "Announce virtual levels"}, {"totalLevelInterval", "Announce total level every"}, {"clueMinTier", "Lowest clue tier shared"},
-            {"rarityOverride", "Rarity override (1 in X, 0 = off)"}, {"rarityAndValue", "Rare drops must also meet the minimum"}, {"sendPkLoot", "Send PK loot"}, {"ignoreSafeDeaths", "Ignore safe deaths"},
+            {"rarityOverride", "Rarity override (1 in X, 0 = off)"}, {"rarityAndValue", "Rare drops must also meet the minimum"}, {"ignoreSafeDeaths", "Ignore safe deaths"},
             {"safeDeathExceptions", "Safe deaths that still count"}, {"caMinTier", "Lowest combat task tier"}, {"diaryMinTier", "Lowest diary tier"}};
         for (String[] l : labels) { FILTER_LABELS.put(l[0], l[1]); }
     }

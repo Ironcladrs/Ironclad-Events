@@ -27,6 +27,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.*;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.client.game.ItemManager;
 import com.ironcladrs.events.ui.SidebarIcon;
 import java.awt.image.BufferedImage;
@@ -137,7 +138,7 @@ public class IroncladEventsPlugin extends Plugin
         PlayerGuard.Identity old = guard.identity(); guard.deactivate();
         if (ticker != null) { ticker.cancel(false); ticker = null; }
         linker.cancel(); linker.listen(ignored -> {});
-        subscriptions.forEach(eventBus::unregister); subscriptions.clear(); work.stop();
+        subscriptions.forEach(eventBus::unregister); subscriptions.clear(); work.stop(); com.ironcladrs.events.filters.Rules.clear();
         clientThread.invoke(() -> {
             api.cancelAll(); resetSession();
             if (old != null) { api.request(old, "DELETE", "/session", null, null, null, ignored -> {}); }
@@ -148,14 +149,32 @@ public class IroncladEventsPlugin extends Plugin
             navigationVisible = false; navigation = null; panel = null;
         });
     }
+    /** Login, logout and world hops change who is playing; Consent itself never refreshes. */
+    @Subscribe public void onGameStateChanged(GameStateChanged event) { if (running) { guard.refresh(); } }
+    /**
+     * Only a change to who is connecting resets the session. Upload switches, filters and notices take
+     * effect at once without one: consent is rechecked when each upload is sent, so queued drops and
+     * their screenshots survive a settings edit (audit BUG-3).
+     */
+    static final Set<String> IDENTITY_KEYS = new HashSet<>(Arrays.asList("apiKey", "connect", "onlyAccounts"));
+    private final java.util.concurrent.atomic.AtomicBoolean resetQueued = new java.util.concurrent.atomic.AtomicBoolean();
     @Subscribe public void onConfigChanged(ConfigChanged event)
     {
         if (!IroncladEventsConfig.GROUP.equals(event.getGroup()) || !running) { return; }
+        com.ironcladrs.events.filters.Rules.configChanged();
         SwingUtilities.invokeLater(() -> { if (running) { visibility(); if (panel != null) { panel.render(); } } });
-        if (Arrays.asList("showPanel", "chatNotices", "desktopNotices").contains(event.getKey())) { return; }
+        if (!IDENTITY_KEYS.contains(event.getKey()))
+        {
+            if (Arrays.asList(IroncladEventsConfig.UPLOAD_KEYS).contains(event.getKey()))
+            { clientThread.invoke(() -> { if (running) { sync.switchesChanged(); account.settingsChanged(); } }); }
+            return;
+        }
         // Linking only runs while Connect is on; switching it off stops a link in progress.
         if ("connect".equals(event.getKey()) && !config.connect()) { linker.cancel(); }
+        // Several identity keys written together reset once.
+        if (!resetQueued.compareAndSet(false, true)) { return; }
         clientThread.invoke(() -> {
+            resetQueued.set(false);
             if (!running) { return; }
             PlayerGuard.Identity old = guard.identity(); api.cancelAll(); guard.clear(); guard.refresh(); resetSession();
             if (old != null && !config.connect()) { api.request(old, "DELETE", "/session", null, null, null, ignored -> {}); }

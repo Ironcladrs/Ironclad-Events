@@ -62,11 +62,10 @@ public class BetterThanDinkTest
         assertTrue(own.announcesCombatTask("grandmaster")); assertFalse(own.announcesCombatTask("hard"));
         assertTrue(own.announcesDiary("elite")); assertFalse(own.announcesDiary("medium"));
         assertEquals(EnumSet.of(SafeDeathException.INFERNO, SafeDeathException.FIGHT_CAVE, SafeDeathException.JAD_CHALLENGES), own.safeDeathExceptions);
-        JsonObject preset = Json.obj("version", 1, "filters", Json.obj("caMinTier", "master", "safeDeathExceptions", "raids, gauntlet", "sendPkLoot", false));
+        JsonObject preset = Json.obj("version", 1, "filters", Json.obj("caMinTier", "master", "safeDeathExceptions", "raids, gauntlet"));
         Filters clan = new Filters(new IroncladEventsConfig() { @Override public boolean useClanSettings() { return true; } },
             new SessionState(true, "", Instant.now(), new JsonObject(), Json.obj("clanPreset", preset)));
         assertEquals(CombatTaskTier.MASTER, clan.combatTaskMinTier);
         assertEquals(EnumSet.of(SafeDeathException.RAIDS, SafeDeathException.GAUNTLET), clan.safeDeathExceptions);
-        assertFalse(clan.sendPkLoot);
     }
 }

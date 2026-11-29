@@ -5,7 +5,11 @@ import com.ironcladrs.events.sync.SyncService;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
-/** Rechecked for every attempt, including jobs captured before a switch changed. */
+/**
+ * Rechecked for every attempt, including jobs captured before a switch changed. A pure read: it runs
+ * in every chat, stat, container and tick handler, so it never refreshes the identity (the plugin
+ * does that each pulse and on every game state change) and reads the shared cached rules.
+ */
 @Singleton
 public class Consent
 {
@@ -14,13 +18,14 @@ public class Consent
     @Inject private SyncService sync;
     public boolean allows(String feature)
     {
-        guard.refresh();
-        String server = feature.equals("combatTasks") || feature.equals("diaries") ? "milestones" : feature;
+        String server = feature.equals("combatTasks") || feature.equals("diaries") ? "milestones" : feature.equals("pkLoot") ? "loot" : feature;
         if (!config.connect() || guard.identity() == null || !sync.current() || !sync.state().feature(server)) { return false; }
-        if (!new com.ironcladrs.events.filters.Filters(config, sync.state()).accountAllowed(guard.identity().rsn)) { return false; }
+        if (!com.ironcladrs.events.filters.Filters.of(config, sync.state()).accountAllowed(guard.identity().rsn)) { return false; }
         switch (feature)
         {
             case "loot": return config.autoDrops() || config.wallOfFameDrops();
+            // Only the member's own switch; the clan preset can never turn it on (audit SEC-1).
+            case "pkLoot": return config.wallOfFameDrops() && config.sendPkLoot();
             case "combatTasks": return config.shareCombatTasks();
             case "diaries": return config.shareDiaries();
             case "prechecks": return true;

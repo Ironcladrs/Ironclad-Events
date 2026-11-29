@@ -4,7 +4,12 @@ import com.google.gson.*;
 import com.ironcladrs.events.api.dto.Json;
 import java.time.Instant;
 
-/** Copy-on-publication snapshot; consumers cannot mutate a running session. */
+/**
+ * Copy-on-publication snapshot. The copying getters (hello, sync, events) are for data that leaves
+ * the client thread or builds a new state; game-event handlers use the views, which hand out the
+ * snapshot itself and must never be modified, because a full copy per tick or chat line is the
+ * plugin's largest cost on the game thread (audit PERF-1).
+ */
 public final class SessionState
 {
     public final boolean linked;
@@ -12,10 +17,14 @@ public final class SessionState
     public final Instant syncedAt;
     private final JsonObject hello;
     private final JsonObject sync;
+    private final JsonObject clanPreset;
     public SessionState(boolean linked, String message, Instant syncedAt, JsonObject hello, JsonObject sync)
     {
         this.linked = linked; this.message = message; this.syncedAt = syncedAt;
         this.hello = hello.deepCopy(); this.sync = capped(sync);
+        JsonObject preset = Json.object(this.sync, "clanPreset");
+        if (preset.size() == 0) { preset = Json.object(this.hello, "clanPreset"); }
+        clanPreset = Json.number(preset, "version", 0) == 1 ? preset : new JsonObject();
     }
     private static JsonObject capped(JsonObject source)
     {
@@ -48,11 +57,17 @@ public final class SessionState
     { return Json.bounded(Json.object(hello, "limits"), name, fallback, min, max); }
     public String clanName() { return Json.text(hello, "clanName"); }
     public JsonArray events() { return Json.array(sync, "events").deepCopy(); }
+    // ── Read-only views: never modify what these return ─────────────────────
+    /** The clan's preset (sync first, then hello), only when it is a version this plugin reads; else empty. */
+    public JsonObject clanPreset() { return clanPreset; }
+    public JsonArray eventsView() { return Json.array(sync, "events"); }
+    public JsonObject helloView() { return hello; }
+    public JsonObject syncView() { return sync; }
     public static boolean inWindow(JsonObject event, Instant at)
     {
         Instant start = Json.time(Json.text(event, "startsAt")); Instant end = Json.time(Json.text(event, "endsAt"));
         return EventView.supported(event) && "live".equals(Json.text(event, "state")) && start != null && end != null && !at.isBefore(start) && at.isBefore(end);
     }
     public boolean hasLiveEvent(Instant at)
-    { for (JsonElement event : events()) { if (event.isJsonObject() && inWindow(event.getAsJsonObject(), at)) { return true; } } return false; }
+    { for (JsonElement event : eventsView()) { if (event.isJsonObject() && inWindow(event.getAsJsonObject(), at)) { return true; } } return false; }
 }
