@@ -78,6 +78,10 @@ After completing a task, do not declare it done. Instead:
 3. Tell the user *what to test* — the specific behavior you changed, the golden path, and any edge cases worth exercising.
 4. Wait for the user to confirm the feature works in-game before considering the task complete. A clean JVM start is not a passing test.
 
+## Auditing
+
+Before every Plugin Hub release, and whenever someone sends an outside audit, use the `plugin-audit` skill (`docs/skills/plugin-audit/SKILL.md`). `HubRulesTest` enforces the mechanical Hub and consent rules on every `./gradlew build`; add a rule there when a review finds a new one.
+
 ## Submitting
 
 When submitting a pull request to runelite/plugin-hub, append an attribution footer to the PR description structured like:
