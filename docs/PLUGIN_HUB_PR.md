@@ -20,6 +20,43 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.0 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.0`
+
+**Entry file change:** only `commit=`, to the commit that adds this draft. Its code is the same as
+`2c0e471`; this commit only adds documents. `warning=` and `authors=cjlund9` are
+unchanged: nothing new is sent, and clan broadcasts now send less.
+
+**Description:**
+
+> Update to 1.1.0. Fixes from an outside audit, plus clan filter options. No new dependencies, URLs,
+> menu actions, client scripts or config writes; every upload still starts off behind the same warning.
+>
+> - **Consent:** the clan's website preset can no longer switch on "Send PK loot"; only the member's own
+>   switch counts. "Include clan broadcasts" in the clan chat relay now starts off.
+> - **Client thread:** the rules for what may be sent are built once per sync or settings change
+>   instead of copying the sync payload on every tick and chat line (about 1.5 ms per check before,
+>   0.02 ms after, on the largest payload). Bank precheck cards rebuild at most once per tick, quests
+>   are read only after login or a quest, and queued screenshots are capped at 8 MB.
+> - **Uploads:** a discarded upload always reports back, failed account uploads are resent, changing
+>   a filter no longer clears the queue, and only 401, 403 and 426 stop syncing.
+> - **New settings (no new data sent):** "Every level from" and "Minimum value lost" for death
+>   announcements, and a "UIM clan filters" switch for the clan's Ultimate Ironman death rules. The
+>   death minimum reads the player's own carried and worn items, skull and Protect Item on their own
+>   death, the way Dink's `deathMinValue` does, only to decide whether to post. Nothing about the
+>   items is sent, and nothing is shown in game.
+> - **Linking:** while waiting for approval, the link check retries through a dropped connection or
+>   a site restart until the code expires, using the same injected OkHttp client and
+>   `https://ironcladrs.com` only.
+>
+> `HubRulesTest` in the repo checks the Hub rules (forbidden APIs, warning and defaults, single host)
+> on every build.
+>
+> Generated-by: Claude Code
+
+Open it from the `cjlund9` account (the fork `cjlund9/plugin-hub`), so it isn't labelled non-author.
+
 ## Review notes sent with the first submission
 
 Ironclad Events is a side panel for Ironclad clan events on ironcladrs.com: team, revealed tasks, standings, priorities, prechecks and claim status. Every upload starts off with the exact third-party-server warning and goes only to https://ironcladrs.com. No event requires the plugin.
