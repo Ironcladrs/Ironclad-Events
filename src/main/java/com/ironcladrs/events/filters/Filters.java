@@ -20,7 +20,10 @@ public final class Filters
     public final long screenshotMinValue;
     public final Set<String> alwaysSend, onlyAccounts, ignoredDeathRegions;
     public final boolean sendClueLoot, relayBroadcasts, petDuplicates, virtualLevels;
-    public final int levelMinimum, levelInterval, totalLevelInterval, screenshotScale;
+    public final int levelMinimum, levelInterval, levelEveryFrom, totalLevelInterval, screenshotScale;
+    public final long deathMinValue;
+    /** The clan's UIM death rules are in use (the member's "UIM clan filters" switch). */
+    public final boolean uim;
     public final ClueTier clueMinTier;
     public final int rarityOverride;
     public final boolean rarityAndValue, ignoreSafeDeaths;
@@ -35,6 +38,14 @@ public final class Filters
         JsonObject preset = state.clanPreset();
         clan = config.useClanSettings() && preset.size() > 0;
         JsonObject f = clan ? Json.object(preset, "filters") : new JsonObject();
+        // UIM clan filters replace only the keys the clan's "uim" object holds (its death rules).
+        JsonObject uimRules = clan && config.uimClanSettings() ? Json.object(preset, "uim") : new JsonObject();
+        uim = uimRules.size() > 0;
+        if (uim)
+        {
+            f = f.deepCopy();
+            for (java.util.Map.Entry<String, com.google.gson.JsonElement> rule : uimRules.entrySet()) { f.add(rule.getKey(), rule.getValue()); }
+        }
         alwaysSend = names(text(f, "alwaysSendItems", config.alwaysSendItems()));
         screenshotMinValue = number(f, "screenshotMinValue", config.screenshotMinValue(), 0, Integer.MAX_VALUE);
         sendClueLoot = flag(f, "sendClueLoot", config.sendClueLoot());
@@ -44,6 +55,8 @@ public final class Filters
         petDuplicates = flag(f, "petDuplicates", config.petDuplicates());
         levelMinimum = (int) number(f, "levelMinimum", config.levelMinimum(), 1, 126);
         levelInterval = (int) number(f, "levelInterval", config.levelInterval(), 1, 50);
+        levelEveryFrom = (int) number(f, "levelEveryFrom", config.levelEveryFrom(), 0, 126);
+        deathMinValue = number(f, "deathMinValue", config.deathMinValue(), 0, Integer.MAX_VALUE);
         virtualLevels = flag(f, "virtualLevels", config.virtualLevels());
         totalLevelInterval = (int) number(f, "totalLevelInterval", config.totalLevelInterval(), 25, 500);
         clueMinTier = f.has("clueMinTier") ? ClueTier.of(Json.text(f, "clueMinTier")) : config.clueMinTier();
@@ -72,8 +85,11 @@ public final class Filters
     public boolean accountAllowed(String rsn) { return onlyAccounts.isEmpty() || onlyAccounts.contains(LootMatcher.normalize(rsn)); }
     public boolean alwaysSends(String itemName) { return alwaysSend.contains(LootMatcher.normalize(itemName)); }
     public static boolean isClueLoot(String source) { return source != null && source.toLowerCase(Locale.ROOT).startsWith("clue scroll"); }
-    /** A level worth announcing: at or above the minimum, on the interval. */
-    public boolean announcesLevel(int level) { return level >= levelMinimum && (level - levelMinimum) % levelInterval == 0; }
+    /** A level worth announcing: at or above the minimum, on the interval, or any level from "every level from" up. */
+    public boolean announcesLevel(int level)
+    { return level >= levelMinimum && ((level - levelMinimum) % levelInterval == 0 || (levelEveryFrom > 0 && level >= levelEveryFrom)); }
+    /** A death worth announcing by what it lost; hardcore deaths and a 0 minimum always are. */
+    public boolean announcesDeath(long lost, boolean hardcore) { return hardcore || deathMinValue <= 0 || lost >= deathMinValue; }
     /** Crossing a multiple of the interval, from 500 total up. */
     public boolean announcesTotal(int before, int now) { return now >= 500 && now / totalLevelInterval > before / totalLevelInterval; }
     public int totalMilestone(int now) { return now / totalLevelInterval * totalLevelInterval; }

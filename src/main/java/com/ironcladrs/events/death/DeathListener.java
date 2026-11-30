@@ -11,7 +11,10 @@ import net.runelite.api.Client;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.client.eventbus.Subscribe;
 
-/** Post-death notification of the local player only. No wealth, position or killer inspection. */
+/**
+ * Post-death notification of the local player only. Nothing about wealth, position or the killer is
+ * sent; with a death minimum set, the value lost is worked out locally only to decide (DeathValue).
+ */
 @Singleton
 public class DeathListener
 {
@@ -20,6 +23,7 @@ public class DeathListener
     @Inject private Consent consent;
     @Inject private Screenshots screenshots;
     @Inject private Outbox outbox;
+    @Inject private net.runelite.client.game.ItemManager items;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
     private int lastTick = -1;
     @Subscribe public void onActorDeath(ActorDeath event)
@@ -38,6 +42,13 @@ public class DeathListener
         if (region >= 0 && filters.ignoresDeathIn(region)) { return; }
         // Nothing lost: not Wall of Shame material (Dink's rules, SafeDeaths), unless chosen to still count.
         if (region >= 0 && filters.ignoreSafeDeaths && SafeDeaths.safe(client, region, filters.safeDeathExceptions)) { return; }
+        // Only deaths that lose enough (Dink's deathMinValue). Worked out here; nothing about the items is sent.
+        if (filters.deathMinValue > 0)
+        {
+            int ironman = client.getVarbitValue(net.runelite.api.gameval.VarbitID.IRONMAN);
+            boolean hardcore = ironman == 3 || ironman == 5;
+            if (!filters.announcesDeath(DeathValue.lost(client, id -> items.getItemPrice(items.canonicalize(id))), hardcore)) { return; }
+        }
         com.google.gson.JsonObject payload = Json.obj("at", Instant.now());
         if (config.deathScreenshots()) { screenshots.capture(bytes -> outbox.submit("deaths", "/death", payload, bytes, ignored -> {})); }
         else { outbox.submit("deaths", "/death", payload, null, ignored -> {}); }
