@@ -27,12 +27,16 @@ public class Outbox
     private final Deque<Entry> entries = new ArrayDeque<>();
     private long generation = -1;
     private Instant nextAttempt = Instant.EPOCH;
-    private boolean busy, outage;
+    private boolean busy;
+    // One chat line per real outage: only once an upload has failed twice, and at most every 15 minutes,
+    // so a short hiccup that clears on the next try stays quiet (user, 2026-11-30: "sending extra messages").
+    private static final java.time.Duration CHAT_GAP = java.time.Duration.ofMinutes(15);
+    private Instant lastChatNotice = Instant.EPOCH;
     private Consumer<String> status = ignored -> {};
 
     public void listen(Consumer<String> listener) { status = listener; }
     public int size() { return entries.size(); }
-    public void clear() { entries.clear(); busy = false; outage = false; generation = guard.generation(); nextAttempt = Instant.EPOCH; }
+    public void clear() { entries.clear(); busy = false; generation = guard.generation(); nextAttempt = Instant.EPOCH; }
     public boolean submit(String feature, String path, JsonObject data, byte[] screenshot, Consumer<ApiClient.Result> callback)
     {
         if (!consent.allows(feature)) { status.accept("Enable this upload in settings first, and check the connection."); return false; }
@@ -64,15 +68,22 @@ public class Outbox
             if (expected != guard.generation()) { return; } busy = false;
             if (result.success())
             {
-                entries.remove(entry); outage = false; entry.callback.accept(result);
+                entries.remove(entry); entry.callback.accept(result);
                 status.accept(result.status == 409 ? "Already received by the site." : "Received by the site.");
+            }
+            else if (result.inProgress())
+            {
+                entry.attempts++; entry.due = Instant.now().plusSeconds(result.retryAfter()); nextAttempt = entry.due;
+                status.accept("The site is still filing this; checking again shortly.");
             }
             else if (result.retryable())
             {
                 entry.attempts++; entry.due = Instant.now().plusSeconds(Math.max(delay(entry.attempts), result.status == 429 ? result.retryAfter() : 0));
                 nextAttempt = entry.due;
-                if (!outage) { outage = true; notices.queued(entries.size()); }
-                status.accept("Couldn't reach the site; " + entries.size() + " upload(s) queued.");
+                String reason = result.waitReason();
+                Instant now = Instant.now();
+                if (entry.attempts >= 2 && now.isAfter(lastChatNotice.plus(CHAT_GAP))) { lastChatNotice = now; notices.queued(reason, entries.size()); }
+                status.accept(Character.toUpperCase(reason.charAt(0)) + reason.substring(1) + "; " + entries.size() + " upload(s) waiting to retry.");
             }
             else { entries.remove(entry); status.accept(result.message()); entry.callback.accept(result); }
         });

@@ -31,7 +31,10 @@ public class ApiClient
         if (identity == null) { callback.accept(new Result(0, Json.obj("message", "Log in and connect first."), "", false)); return; }
         if (!path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|session|recommendations/[0-9]+/response)"))
         { throw new IllegalArgumentException("Unsupported plugin endpoint"); }
-        if (transport == null) { transport = http.newBuilder().followRedirects(false).followSslRedirects(false).build(); }
+        // A drop with a screenshot can take the site more than RuneLite's default 10 seconds to file;
+        // giving up early made a received upload look like an outage (user, 2026-11-30).
+        if (transport == null) { transport = http.newBuilder().followRedirects(false).followSslRedirects(false)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build(); }
         HttpUrl.Builder url = HttpUrl.parse(BASE_URL + path).newBuilder();
         RequestBody body = null;
         JsonObject data = identity.payload();
@@ -103,6 +106,15 @@ public class ApiClient
         public boolean success() { return status >= 200 && status < 300 || status == 409 && "duplicate".equals(Json.text(data, "error")); }
         public boolean retryable() { return status == 0 || status == 429 || status >= 500 && status <= 599; }
         public int retryAfter() { return Json.bounded(data, "retryAfterSec", 5, 1, 600); }
+        /** The site already has this upload and is still filing it: not an outage. */
+        public boolean inProgress() { return status == 503 && "in_progress".equals(Json.text(data, "error")); }
+        /** Why a retryable upload is waiting, in words for the panel and chat. */
+        public String waitReason()
+        {
+            if (status == 0) { return "couldn't reach the site"; }
+            if (status == 429) { return "the site asked us to slow down"; }
+            return "the site had a problem";
+        }
         public String message()
         {
             String text = Json.text(data, "message");
