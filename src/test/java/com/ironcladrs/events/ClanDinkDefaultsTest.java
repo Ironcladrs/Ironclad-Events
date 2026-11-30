@@ -80,6 +80,9 @@ public class ClanDinkDefaultsTest
         assertEquals(98_000, com.ironcladrs.events.death.DeathValue.lost(client, price));
         when(me.getSkullIcon()).thenReturn(SkullIcon.SKULL);
         assertEquals("skulled: everything", 1_110_000, com.ironcladrs.events.death.DeathValue.lost(client, price));
+        when(me.getSkullIcon()).thenReturn(SkullIcon.NONE); when(client.isPrayerActive(Prayer.PROTECT_ITEM)).thenReturn(false);
+        when(client.getVarbitValue(VarbitID.IRONMAN)).thenReturn(2);
+        assertEquals("an Ultimate Ironman keeps nothing, as Dink counts it", 1_110_000, com.ironcladrs.events.death.DeathValue.lost(client, price));
     }
 
     @Test public void cheapDeathsAreNotSentAndNothingAboutItemsIs() throws Exception

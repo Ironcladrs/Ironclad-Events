@@ -11,22 +11,27 @@ import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.SkullIcon;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 
 /**
  * An estimate of what a death lost, for the clan's "only deaths that lose at least X" rule (Dink's
  * deathMinValue, user 2026-11-29). Everything carried and worn, at Grand Exchange prices, less the
- * items kept: the 3 most valuable, 4 with Protect Item, none when skulled. Read on the death tick and
- * used only to decide; the value and the items are never sent.
+ * items kept: the 3 most valuable, 4 with Protect Item, none when skulled or for an Ultimate Ironman,
+ * as Dink counts them. Read on the death tick and used only to decide; the value and the items are
+ * never sent.
  */
 public final class DeathValue
 {
+    /** The IRONMAN varbit's value for an Ultimate Ironman (2), as SafeDeaths reads it. */
+    static final int ULTIMATE_IRONMAN = 2;
     private DeathValue() {}
 
     public static long lost(Client client, IntToLongFunction price)
     {
         Player me = client.getLocalPlayer();
         boolean skulled = me != null && me.getSkullIcon() != SkullIcon.NONE;
-        int kept = skulled ? 0 : client.isPrayerActive(Prayer.PROTECT_ITEM) ? 4 : 3;
+        boolean ultimate = client.getVarbitValue(VarbitID.IRONMAN) == ULTIMATE_IRONMAN;
+        int kept = ultimate || skulled ? 0 : client.isPrayerActive(Prayer.PROTECT_ITEM) ? 4 : 3;
         List<Long> units = new ArrayList<>();
         long rest = add(units, client.getItemContainer(InventoryID.INV), price) + add(units, client.getItemContainer(InventoryID.WORN), price);
         return rest + lost(units, kept);
