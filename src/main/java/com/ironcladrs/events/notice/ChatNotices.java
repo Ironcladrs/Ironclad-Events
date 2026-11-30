@@ -23,7 +23,7 @@ public class ChatNotices
     public void reset() { seen.clear(); recordedClaims.clear(); initialized = false; }
     public void line(String text)
     { if (config.chatNotices()) { client.addChatMessage(ChatMessageType.CONSOLE, "", "Ironclad: " + text, null); } }
-    public void queued(int count) { line("couldn't reach the site; " + count + " item(s) queued."); }
+    public void queued(String reason, int count) { line(reason + "; " + count + " upload(s) waiting. They'll send on their own."); }
     public void filed(String item, String label) { line("filed " + Json.safe(item) + " for " + Json.safe(label) + ". Waiting for staff."); }
     public void filed(String item, String label, String claimKey)
     {
