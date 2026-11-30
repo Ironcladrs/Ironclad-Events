@@ -42,8 +42,10 @@ public class DeathListener
         if (region >= 0 && filters.ignoresDeathIn(region)) { return; }
         // Nothing lost: not Wall of Shame material (Dink's rules, SafeDeaths), unless chosen to still count.
         if (region >= 0 && filters.ignoreSafeDeaths && SafeDeaths.safe(client, region, filters.safeDeathExceptions)) { return; }
-        // Only deaths that lose enough (Dink's deathMinValue). Worked out here; nothing about the items is sent.
-        if (filters.deathMinValue > 0)
+        // Only deaths that lose enough (Dink's deathMinValue). Like Dink, a death where nothing is lost
+        // (a safe minigame, the Inferno) is never held to the minimum. Nothing about the items is sent.
+        boolean safeArea = region >= 0 && SafeDeaths.safe(client, region, java.util.EnumSet.noneOf(com.ironcladrs.events.SafeDeathException.class));
+        if (filters.deathMinValue > 0 && !safeArea)
         {
             int ironman = client.getVarbitValue(net.runelite.api.gameval.VarbitID.IRONMAN);
             boolean hardcore = ironman == 3 || ironman == 5;

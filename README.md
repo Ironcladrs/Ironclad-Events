@@ -76,7 +76,7 @@ Future event types can use the same server-defined panel fields without a client
 
 ### Settings and clan defaults
 
-The 48 settings are grouped into ten collapsible RuneLite sections: Connect, Drops, Clan filters, Prechecks and progress, Account sync, Personal bests, Clan chat, Deaths, Pets, levels, clues, and Notices and panel. Existing keys are unchanged.
+The 51 settings are grouped into ten collapsible RuneLite sections: Connect, Drops, Clan filters, Prechecks and progress, Account sync, Personal bests, Clan chat, Deaths, Pets, levels, clues, and Notices and panel. Existing keys are unchanged.
 
 Loot filters cover a personal non-event Wall of Fame minimum, exact comma-separated source exclusions and drops containing only excluded item names. Exclusions can prevent automatic event submissions. The value minimum never blocks an event match. A mixed drop keeps its entire item list so Dink de-duplication remains exact. These are core filters, not the full Dink settings catalogue.
 
