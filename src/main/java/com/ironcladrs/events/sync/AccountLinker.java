@@ -51,6 +51,9 @@ public class AccountLinker
     private volatile ScheduledFuture<?> next;
     private volatile String secret = "";
     private volatile long attempt;
+    /** When the site said the code expires; poll retries stop there. */
+    private volatile long deadline;
+    private volatile int pollEvery = 3;
 
     public void listen(Consumer<State> listener) { this.listener = listener; listener.accept(state); }
     public State state() { return state; }
@@ -61,13 +64,16 @@ public class AccountLinker
         if (!config.connect()) { publish(new State(State.Phase.FAILED, "", "", "Turn on Connect to ironcladrs.com in the plugin's settings first.")); return; }
         cancel(); long mine = ++attempt;
         publish(new State(State.Phase.STARTING, "", "", "Asking ironcladrs.com for a link code..."));
-        post("/start", new JsonObject(), mine, result -> {
+        post("/start", new JsonObject(), mine, null, result -> {
             String code = Json.text(result, "code"), url = Json.text(result, "url");
             secret = Json.text(result, "secret");
             if (code.isEmpty() || secret.isEmpty() || !url.startsWith("https://ironcladrs.com/"))
             { fail(mine, Json.text(result, "message").isEmpty() ? "Couldn't start linking. Try again in a minute." : Json.text(result, "message")); return; }
-            publish(new State(State.Phase.WAITING, code, url, "Approve this code on the page that just opened in your browser."));
-            schedulePoll(mine, Json.bounded(result, "pollEvery", 3, 2, 30));
+            // Says what the site really shows (user, 2026-11-29: members said it didn't go the way the plugin said).
+            publish(new State(State.Phase.WAITING, code, url, "Your browser should open ironcladrs.com/plugin. Log in with Discord if it asks, check the code matches, then press Link my account there."));
+            deadline = System.currentTimeMillis() + 1000L * Json.bounded(result, "expiresIn", 600, 60, 900);
+            pollEvery = Json.bounded(result, "pollEvery", 3, 2, 30);
+            schedulePoll(mine, pollEvery);
         });
     }
     private void schedulePoll(long mine, int seconds)
@@ -78,7 +84,13 @@ public class AccountLinker
     private void poll(long mine, int seconds)
     {
         State now = state; if (mine != attempt || now.phase != State.Phase.WAITING) { return; }
-        post("/poll", Json.obj("code", now.code, "secret", secret), mine, result -> {
+        // A dropped connection, a restart or a busy site while waiting is not the end of the link:
+        // check again, more slowly, until the code expires (user, 2026-11-29: "couldn't reach the site").
+        Runnable retry = () -> {
+            if (System.currentTimeMillis() >= deadline) { fail(mine, "Couldn't reach ironcladrs.com before the code expired. Press Link my account to try again."); return; }
+            schedulePoll(mine, Math.min(30, seconds * 2));
+        };
+        post("/poll", Json.obj("code", now.code, "secret", secret), mine, retry, result -> {
             String status = Json.text(result, "status"), key = Json.text(result, "key");
             if ("approved".equals(status) && key.matches("ice_[A-Za-z0-9_-]{43}"))
             {
@@ -87,8 +99,10 @@ public class AccountLinker
                 clientThread.invoke(() -> configManager.setConfiguration(IroncladEventsConfig.GROUP, "apiKey", key));
                 publish(new State(State.Phase.LINKED, now.code, "", "Linked. Connecting to your account..."));
             }
-            else if ("pending".equals(status)) { schedulePoll(mine, seconds); }
-            else { fail(mine, "That code expired. Press Link my account to get a new one."); }
+            else if ("pending".equals(status)) { schedulePoll(mine, pollEvery); }
+            // Only the site saying so ends the link; an empty or odd answer (a restart, a redirect) is retried.
+            else if ("expired".equals(status)) { fail(mine, "That code expired. Press Link my account to get a new one."); }
+            else { retry.run(); }
         });
     }
     public void cancel()
@@ -103,7 +117,8 @@ public class AccountLinker
     private void fail(long mine, String message)
     { if (mine == attempt) { secret = ""; publish(new State(State.Phase.FAILED, "", "", message)); } }
     private void publish(State next) { state = next; listener.accept(next); }
-    private void post(String path, JsonObject body, long mine, Consumer<JsonObject> success)
+    /** {@code retry}, when given, handles a failure that may pass (no connection, 429, 5xx) instead of failing. */
+    private void post(String path, JsonObject body, long mine, Runnable retry, Consumer<JsonObject> success)
     {
         OkHttpClient transport = http.newBuilder().followRedirects(false).followSslRedirects(false).build();
         Request request = new Request.Builder().url(BASE_URL + path).post(RequestBody.create(JSON, gson.toJson(body))).build();
@@ -111,13 +126,18 @@ public class AccountLinker
         call.enqueue(new Callback()
         {
             @Override public void onFailure(Call failed, IOException ex)
-            { calls.remove(failed); if (!failed.isCanceled()) { fail(mine, "Couldn't reach ironcladrs.com. Check your connection and try again."); } }
+            {
+                calls.remove(failed); if (failed.isCanceled() || mine != attempt) { return; }
+                if (retry != null) { retry.run(); } else { fail(mine, "Couldn't reach ironcladrs.com. Check your connection and try again."); }
+            }
             @Override public void onResponse(Call finished, Response response)
             {
                 calls.remove(finished);
                 try (Response closeable = response)
                 {
                     if (finished.isCanceled() || mine != attempt) { return; }
+                    // Before reading the body: a proxy's error page during a restart isn't JSON.
+                    if (retry != null && (response.code() == 429 || response.code() >= 500)) { retry.run(); return; }
                     JsonObject result = new JsonObject();
                     if (response.body() != null)
                     {

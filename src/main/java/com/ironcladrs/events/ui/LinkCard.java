@@ -28,8 +28,8 @@ public final class LinkCard extends JPanel
             JLabel code = new JLabel(Ui.plain(link.code)); code.setFont(FontManager.getRunescapeBoldFont().deriveFont(22f)); code.setForeground(Ui.ACCENT);
             code.setAlignmentX(Component.LEFT_ALIGNMENT); code.getAccessibleContext().setAccessibleName("Link code " + link.code); add(code);
             add(Ui.text(link.message, Ui.CARD_WIDTH));
-            add(Ui.muted("Check the site shows the same code, then press Link my account there.", Ui.CARD_WIDTH));
-            Ui.link(this, "Open the page again", link.url);
+            add(Ui.muted("No page opened? Press Open the page, or go to ironcladrs.com/plugin and type the code. It lasts 10 minutes.", Ui.CARD_WIDTH));
+            Ui.link(this, "Open the page", link.url);
             add(Ui.fit(Ui.button("Cancel", actions::cancelLink)));
         }
         else if (link.phase == AccountLinker.State.Phase.STARTING)
@@ -39,7 +39,7 @@ public final class LinkCard extends JPanel
         else
         {
             if (link.phase == AccountLinker.State.Phase.FAILED) { JLabel error = Ui.text(link.message, Ui.CARD_WIDTH); error.setForeground(Ui.BAD); add(error); }
-            add(Ui.muted("Opens ironcladrs.com in your browser. Sign in, approve the code, and the plugin saves your key itself.", Ui.CARD_WIDTH));
+            add(Ui.muted("Opens ironcladrs.com in your browser. Log in with Discord, check the code matches and press Link my account; the plugin saves your key itself. Your RuneScape name must already be linked to your Discord.", Ui.CARD_WIDTH));
             add(Ui.fit(Ui.button("Link my account", actions::link)));
         }
         Ui.gap(this, 6);

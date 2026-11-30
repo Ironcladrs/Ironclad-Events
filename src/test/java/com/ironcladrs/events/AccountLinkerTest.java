@@ -64,6 +64,38 @@ public class AccountLinkerTest
         RecordedRequest poll = server.takeRequest();
         assertEquals("/api/plugin-link/poll", poll.getPath()); assertTrue(poll.getBody().readUtf8().contains("\"secret\":\"s3cret\""));
     }
+    // A dropped connection or a restarting site while the member approves is retried, not fatal
+    // (user, 2026-11-29: members saw "Couldn't reach ironcladrs.com" while linking).
+    @Test public void aPassingOutageWhileWaitingIsRetried() throws Exception
+    {
+        AccountLinker linker = linker(true);
+        server.enqueue(json(201, started("https://ironcladrs.com/plugin?code=ABCD-2345")));
+        server.enqueue(new MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST));
+        server.enqueue(json(502, "<html>Bad gateway</html>"));
+        server.enqueue(json(200, "{\"status\":\"approved\",\"key\":\"" + KEY + "\"}"));
+        linker.start();
+        until(AccountLinker.State.Phase.WAITING);
+        long end = System.currentTimeMillis() + 30000; AccountLinker.State seen = null;
+        while (System.currentTimeMillis() < end && (seen == null || seen.phase != AccountLinker.State.Phase.LINKED))
+        {
+            seen = states.poll(500, TimeUnit.MILLISECONDS);
+            assertTrue("never fails on a passing outage: " + (seen == null ? "" : seen.message), seen == null || seen.phase != AccountLinker.State.Phase.FAILED);
+        }
+        assertNotNull(seen); assertEquals(AccountLinker.State.Phase.LINKED, seen.phase);
+        verify(configs).setConfiguration(IroncladEventsConfig.GROUP, "apiKey", KEY);
+    }
+
+    @Test public void anEmptyAnswerIsRetriedNotReadAsExpired() throws Exception
+    {
+        AccountLinker linker = linker(true);
+        server.enqueue(json(201, started("https://ironcladrs.com/plugin?code=ABCD-2345")));
+        server.enqueue(json(200, ""));
+        server.enqueue(json(200, "{\"status\":\"approved\",\"key\":\"" + KEY + "\"}"));
+        linker.start();
+        until(AccountLinker.State.Phase.LINKED);
+        verify(configs).setConfiguration(IroncladEventsConfig.GROUP, "apiKey", KEY);
+    }
+
     @Test public void nothingIsSentUntilConnectIsOn() throws Exception
     {
         linker(false).start();
