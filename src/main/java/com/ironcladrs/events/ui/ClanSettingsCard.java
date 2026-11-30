@@ -87,6 +87,12 @@ public final class ClanSettingsCard extends JPanel
         StringBuilder text = new StringBuilder("Clan filters\n");
         for (java.util.Map.Entry<String, JsonElement> entry : filters.entrySet()) { text.append(filterLabel(entry.getKey())).append(": ").append(filterValue(entry.getKey(), entry.getValue())).append('\n'); }
         if (filters.size() == 0) { text.append("none set\n"); }
+        JsonObject uim = Json.object(preset, "uim");
+        if (uim.size() > 0)
+        {
+            text.append("\nUIM clan filters (with that switch on)\n");
+            for (java.util.Map.Entry<String, JsonElement> entry : uim.entrySet()) { text.append(filterLabel(entry.getKey())).append(": ").append(filterValue(entry.getKey(), entry.getValue())).append('\n'); }
+        }
         text.append("\nRecommended uploads\n");
         for (int i = 0; i < IroncladEventsConfig.UPLOAD_KEYS.length; i++)
         { text.append(IroncladEventsConfig.UPLOAD_LABELS[i]).append(": ").append(Json.flag(recommended, IroncladEventsConfig.UPLOAD_KEYS[i]) ? "On" : "Off").append('\n'); }
@@ -100,7 +106,7 @@ public final class ClanSettingsCard extends JPanel
         String[][] labels = {{"minimumWallValue", "Wall of Fame minimum (gp, 0 = the site's minimum)"}, {"ignoredLootItems", "Never send these items"}, {"ignoredLootSources", "Never send from these"},
             {"alwaysSendItems", "Always send these items"}, {"screenshotMinValue", "Screenshot drops worth at least (gp)"}, {"sendClueLoot", "Send clue scroll loot"}, {"screenshotScale", "Screenshot size (%)"},
             {"relayBroadcasts", "Relay clan broadcasts"}, {"ignoredDeathRegions", "Ignore deaths in these regions"}, {"petDuplicates", "Announce duplicate pets"}, {"levelMinimum", "Lowest level announced"},
-            {"levelInterval", "Announce every N levels"}, {"virtualLevels", "Announce virtual levels"}, {"totalLevelInterval", "Announce total level every"}, {"clueMinTier", "Lowest clue tier shared"},
+            {"levelInterval", "Announce every N levels"}, {"levelEveryFrom", "Every level from (0 = off)"}, {"deathMinValue", "Deaths that lose at least (gp)"}, {"virtualLevels", "Announce virtual levels"}, {"totalLevelInterval", "Announce total level every"}, {"clueMinTier", "Lowest clue tier shared"},
             {"rarityOverride", "Rarity override (1 in X, 0 = off)"}, {"rarityAndValue", "Rare drops must also meet the minimum"}, {"ignoreSafeDeaths", "Ignore safe deaths"},
             {"safeDeathExceptions", "Safe deaths that still count"}, {"caMinTier", "Lowest combat task tier"}, {"diaryMinTier", "Lowest diary tier"}};
         for (String[] l : labels) { FILTER_LABELS.put(l[0], l[1]); }

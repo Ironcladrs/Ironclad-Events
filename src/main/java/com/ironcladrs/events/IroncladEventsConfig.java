@@ -171,6 +171,12 @@ public interface IroncladEventsConfig extends Config
         description = "Use the filters clan staff set on the website instead of your own (drop minimums and lists, screenshot rules, level and clue rules, ignored death regions, clan broadcasts). Your own values are kept for when you turn this off. To also turn on the uploads the clan recommends, press Enable clan defaults in the side panel.")
     default boolean useClanSettings() { return false; }
 
+    // UIM members die on purpose to store items, so the clan has separate death rules for them
+    // (user, 2026-11-29: the clan's UIM_Dink.json). The member chooses; nothing is detected.
+    @ConfigItem(section = clanSection, keyName = "uimClanSettings", name = "UIM clan filters", position = 1,
+        description = "For Ultimate Ironman accounts: with Use clan filters on, use the clan's UIM death rules (ignored death regions and safe deaths that still count) instead of the normal ones. Nothing else changes and nothing extra is sent.")
+    default boolean uimClanSettings() { return false; }
+
     // ── 4. Prechecks and progress ────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = eventsSection, keyName = "bankPrechecks", name = "Bank prechecks", position = 0,
         description = "When an event precheck asks how many of an item you own, open your bank and the side panel shows the exact counts it will send. Nothing is sent until you press Send. Only the asked items are counted, from bank, inventory and equipment.")
@@ -236,6 +242,11 @@ public interface IroncladEventsConfig extends Config
         description = "Safe deaths you still want announced, for example the Inferno or the Fight Caves.")
     default Set<SafeDeathException> safeDeathExceptions() { return EnumSet.of(SafeDeathException.INFERNO, SafeDeathException.FIGHT_CAVE, SafeDeathException.JAD_CHALLENGES); }
 
+    @Range(min = 0)
+    @ConfigItem(section = deathsSection, keyName = "deathMinValue", name = "Minimum value lost (gp)", position = 5,
+        description = "Only announce deaths that lose at least this much: what you carry and wear, less the items you keep. Worked out on your computer and never sent. Hardcore accounts always count. 0 (the default) announces every death.")
+    default int deathMinValue() { return 0; }
+
     // ── 9. Pets, levels, clues ───────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "sharePets", name = "Announce my pets", position = 0,
         description = "When you get a pet, send the game's pet message so the clan can celebrate it in Discord.")
@@ -259,32 +270,37 @@ public interface IroncladEventsConfig extends Config
         description = "Above the minimum, announce every Nth level: 1 is every level, 5 is 75, 80, 85…")
     default int levelInterval() { return 1; }
 
-    @ConfigItem(section = activitySection, keyName = "virtualLevels", name = "Virtual levels past 99", position = 6,
+    @Range(min = 0, max = 126)
+    @ConfigItem(section = activitySection, keyName = "levelEveryFrom", name = "Every level from", position = 6,
+        description = "At and above this level, announce every level whatever the interval: minimum 80, interval 5 and this at 95 announces 80, 85, 90, 95, 96, 97, 98 and 99. 0 (the default) turns it off.")
+    default int levelEveryFrom() { return 0; }
+
+    @ConfigItem(section = activitySection, keyName = "virtualLevels", name = "Virtual levels past 99", position = 7,
         description = "Count XP past 99 as levels 100 to 126 (virtual levels) for the rules above.")
     default boolean virtualLevels() { return false; }
 
     @Range(min = 25, max = 500)
-    @ConfigItem(section = activitySection, keyName = "totalLevelInterval", name = "Total level interval", position = 7,
+    @ConfigItem(section = activitySection, keyName = "totalLevelInterval", name = "Total level interval", position = 8,
         description = "Announce your total level every this many levels, from 500 total up. 100 (the default) announces 1,500, 1,600…")
     default int totalLevelInterval() { return 100; }
 
-    @ConfigItem(section = activitySection, keyName = "clueMinTier", name = "Lowest clue tier", position = 8,
+    @ConfigItem(section = activitySection, keyName = "clueMinTier", name = "Lowest clue tier", position = 9,
         description = "Only share clue completions of this tier and above.")
     default ClueTier clueMinTier() { return ClueTier.BEGINNER; }
 
-    @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareCombatTasks", name = "Announce combat tasks", position = 9,
+    @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareCombatTasks", name = "Announce combat tasks", position = 10,
         description = "Announce each combat achievement task you complete, with its tier and name.")
     default boolean shareCombatTasks() { return false; }
 
-    @ConfigItem(section = activitySection, keyName = "combatTaskMinTier", name = "Lowest combat task tier", position = 10,
+    @ConfigItem(section = activitySection, keyName = "combatTaskMinTier", name = "Lowest combat task tier", position = 11,
         description = "Only announce combat tasks of this tier and above.")
     default CombatTaskTier combatTaskMinTier() { return CombatTaskTier.EASY; }
 
-    @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareDiaries", name = "Announce diaries", position = 11,
+    @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareDiaries", name = "Announce diaries", position = 12,
         description = "Announce each achievement diary tier you finish, with its area.")
     default boolean shareDiaries() { return false; }
 
-    @ConfigItem(section = activitySection, keyName = "diaryMinTier", name = "Lowest diary tier", position = 12,
+    @ConfigItem(section = activitySection, keyName = "diaryMinTier", name = "Lowest diary tier", position = 13,
         description = "Only announce diaries of this tier and above.")
     default DiaryTier diaryMinTier() { return DiaryTier.EASY; }
 
