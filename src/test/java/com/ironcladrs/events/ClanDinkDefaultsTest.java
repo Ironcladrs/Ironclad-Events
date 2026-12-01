@@ -104,6 +104,7 @@ public class ClanDinkDefaultsTest
         when(client.getVarbitValue(VarbitID.IRONMAN)).thenReturn(3); when(client.getTickCount()).thenReturn(2); listener.onActorDeath(new ActorDeath(me));
         org.mockito.ArgumentCaptor<JsonObject> payload = org.mockito.ArgumentCaptor.forClass(JsonObject.class);
         verify(outbox).submit(eq("deaths"), eq("/death"), payload.capture(), isNull(), any());
-        assertEquals("hardcore always counts, and only the time is sent", Arrays.asList("at"), new java.util.ArrayList<>(payload.getValue().keySet()));
+        assertEquals("hardcore always counts; the gp lost and PvP flag go with it, as Dink's card needs", Arrays.asList("at", "valueLost", "pvp"), new java.util.ArrayList<>(payload.getValue().keySet()));
+        assertEquals("three items kept, one lost, as Dink counts it", 40_000L, payload.getValue().get("valueLost").getAsLong());
     }
 }

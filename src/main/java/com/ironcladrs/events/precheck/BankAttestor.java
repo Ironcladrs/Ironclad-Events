@@ -48,7 +48,11 @@ public class BankAttestor
     {
         if (!consent.allows("bankPrechecks")) { return; }
         ItemContainer bank = client.getItemContainer(InventoryID.BANK), inventory = client.getItemContainer(InventoryID.INV), worn = client.getItemContainer(InventoryID.WORN);
-        if (bank == null || inventory == null || worn == null) { return; }
+        // The bank must be open. An empty inventory or nothing worn may never load as a container;
+        // that counts as holding nothing there, not as a reason to show no card (2026-11-30).
+        if (bank == null) { return; }
+        Item[] none = new Item[0];
+        Item[] carried = inventory == null ? none : inventory.getItems(), wearing = worn == null ? none : worn.getItems();
         cards.clear();
         for (JsonElement eventValue : sync.state().eventsView())
         {
@@ -65,7 +69,7 @@ public class BankAttestor
                 if (precheckId < 0 || submitted.contains(key) || dismissed.contains(key)) { continue; }
                 JsonArray asked = Json.array(Json.object(precheck, "ask"), "itemIds");
                 if (asked.size() == 0 || asked.size() > 100) { continue; }
-                JsonObject counts = count(asked, Arrays.asList(bank.getItems(), inventory.getItems(), worn.getItems()), items::canonicalize);
+                JsonObject counts = count(asked, Arrays.asList(bank.getItems(), carried, wearing), items::canonicalize);
                 JsonObject card = Json.obj("eventId", eventId, "precheckId", precheckId, "label", Json.text(precheck, "label"), "counts", counts, "at", Instant.now());
                 JsonObject names = new JsonObject();
                 counts.keySet().forEach(id -> names.addProperty(id, items.getItemComposition(Integer.parseInt(id)).getMembersName()));

@@ -39,9 +39,15 @@ public final class ClanSettingsCard extends JPanel
                 : "Turn on what the clan recommends in one go: " + missing.size() + " upload" + (missing.size() == 1 ? "" : "s") + " and the clan's loot filters. You confirm once.", Ui.CARD_WIDTH));
             add(Ui.fit(Ui.primary("Use clan defaults", () -> enable(this, config, snapshot, actions))));
         }
+        if (com.ironcladrs.events.filters.ClanCopy.stale(config, snapshot))
+        {
+            // Staff changed the clan's filters (or 1.1.0 never copied them): the settings tab shows older values until Update.
+            add(Ui.text("Clan settings changed. Update copies them into your settings tab.", Ui.CARD_WIDTH));
+            add(Ui.fit(Ui.primary("Update", actions::clanCopy)));
+        }
         add(Ui.fit(Ui.button("See the clan's settings", () -> JOptionPane.showMessageDialog(this, scroll(preview(snapshot)), "Clan defaults", JOptionPane.INFORMATION_MESSAGE))));
         if (config.useClanSettings()) { add(Ui.fit(Ui.button("Use personal settings", () -> actions.clanSettings(false)))); }
-        add(Ui.muted("Personal settings put your own loot filters back. Uploads stay as they are; turn any off in the plugin's settings.", Ui.CARD_WIDTH));
+        add(Ui.muted("Personal settings put your own loot filters back in the settings tab. Uploads stay as they are; turn any off in the plugin's settings.", Ui.CARD_WIDTH));
     }
     /** Are the clan defaults offered but not fully on? Drives the button at the top of the panel. */
     public static boolean offered(IroncladEventsConfig config, SessionState state)

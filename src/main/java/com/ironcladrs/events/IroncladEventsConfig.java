@@ -56,16 +56,19 @@ public interface IroncladEventsConfig extends Config
     @ConfigSection(name = "10. Notices and panel", description = "What the plugin shows you. Nothing here sends data.", position = 9, closedByDefault = true)
     String noticesSection = "notices";
 
+    @ConfigSection(name = "11. Event codeword", description = "Show your event's password and the time on screen, so screenshots prove when they were taken. Nothing here sends data.", position = 10, closedByDefault = true)
+    String codewordSection = "codeword";
+
     /** Every switch that sends data. The panel's Enable clan defaults may only touch these keys. */
     String[] UPLOAD_KEYS = {"autoDrops", "wallOfFameDrops", "screenshots", "bankPrechecks", "liveProgress", "syncCollectionLog", "syncCombatAchievements",
         "syncQuests", "syncLevels", "autoPbs", "pbScreenshots", "relayClanChat", "autoDeaths", "deathScreenshots", "sharePets", "shareMilestones", "shareClues",
-        "shareCombatTasks", "shareDiaries", "sendPkLoot"};
+        "shareCombatTasks", "shareDiaries", "sendPkLoot", "sendErrorReports"};
 
     /** Plain-word label for each upload switch, in UPLOAD_KEYS order, for the panel and the clan-defaults dialog. */
     String[] UPLOAD_LABELS = {"Event tile drops", "Wall of Fame drops", "Screenshots on drops", "Bank prechecks", "Live event progress", "Collection log",
         "Combat achievements", "Quests and diaries", "Levels and account type", "Personal bests", "Screenshots on PBs", "Clan chat relay",
         "Announce my deaths", "Screenshots on deaths", "Announce my pets", "Announce 99s and totals", "Clue completions",
-        "Combat task completions", "Achievement diary completions", "PK loot"};
+        "Combat task completions", "Achievement diary completions", "PK loot", "Error reports"};
 
     /** Reads an upload switch by key without reflection; unknown keys read as off. Static, so RuneLite's proxy never sees it. */
     static boolean upload(IroncladEventsConfig config, String key)
@@ -92,6 +95,7 @@ public interface IroncladEventsConfig extends Config
             case "shareCombatTasks": return config.shareCombatTasks();
             case "shareDiaries": return config.shareDiaries();
             case "sendPkLoot": return config.sendPkLoot();
+            case "sendErrorReports": return config.sendErrorReports();
             default: return false;
         }
     }
@@ -119,7 +123,7 @@ public interface IroncladEventsConfig extends Config
     default boolean wallOfFameDrops() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = dropsSection, keyName = "screenshots", name = "Screenshots on drops", position = 2,
-        description = "Add a screenshot of your whole game window, chat included, to each drop sent above, as proof for staff.")
+        description = "Add a screenshot of your whole game window, chat included, to each drop sent above: proof for staff, and shown with your drop on the Wall of Fame in the clan Discord, as Dink does.")
     default boolean screenshots() { return false; }
 
     @Range(min = 0)
@@ -168,8 +172,16 @@ public interface IroncladEventsConfig extends Config
 
     // ── 3. Clan loot filters ─────────────────────────────────────────────────
     @ConfigItem(section = clanSection, keyName = "useClanSettings", name = "Use clan filters", position = 0,
-        description = "Use the filters clan staff set on the website instead of your own (drop minimums and lists, screenshot rules, level and clue rules, ignored death regions, clan broadcasts). Your own values are kept for when you turn this off. To also turn on the uploads the clan recommends, press Enable clan defaults in the side panel.")
+        description = "Use the filters clan staff set on the website instead of your own (drop minimums and lists, screenshot rules, level and clue rules, ignored death regions, clan broadcasts). Turning this on copies the clan's values into these settings so you can see them; your own are saved and put back when you turn it off. While it's on, the clan's values apply. To also turn on the uploads the clan recommends, press Use clan defaults in the side panel.")
     default boolean useClanSettings() { return false; }
+
+    // Where the member's own filter values wait while clan filters are on (filters/ClanCopy), and which
+    // clan revision the settings tab shows. Not shown in the settings tab.
+    @ConfigItem(keyName = "personalFilters", name = "", description = "", hidden = true)
+    default String personalFilters() { return ""; }
+
+    @ConfigItem(keyName = "clanFiltersCopied", name = "", description = "", hidden = true)
+    default String clanFiltersCopied() { return ""; }
 
     // UIM members die on purpose to store items, so the clan has separate death rules for them
     // (user, 2026-11-29: the clan's UIM_Dink.json). The member chooses; nothing is detected.
@@ -223,7 +235,7 @@ public interface IroncladEventsConfig extends Config
 
     // ── 8. Deaths ────────────────────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = deathsSection, keyName = "autoDeaths", name = "Announce my deaths", position = 0,
-        description = "Post your own deaths to the clan's Wall of Shame in Discord. No location, killer names or item losses are sent.")
+        description = "Post your own deaths to the clan's Wall of Shame in Discord, as Dink does: the gp you lost, the monster that killed you, and whether it was another player. A player who kills you is never named. No location or item list is sent.")
     default boolean autoDeaths() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = deathsSection, keyName = "deathScreenshots", name = "Screenshots on deaths", position = 1,
@@ -249,7 +261,7 @@ public interface IroncladEventsConfig extends Config
 
     // ── 9. Pets, levels, clues ───────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "sharePets", name = "Announce my pets", position = 0,
-        description = "When you get a pet, send the game's pet message so the clan can celebrate it in Discord.")
+        description = "When you get a pet, send the game's pet message and the pet's name (from the game's next message or the clan broadcast) so the clan can celebrate it in Discord.")
     default boolean sharePets() { return false; }
 
     @ConfigItem(section = activitySection, keyName = "petDuplicates", name = "Include duplicate pets", position = 3,
@@ -289,7 +301,7 @@ public interface IroncladEventsConfig extends Config
     default ClueTier clueMinTier() { return ClueTier.BEGINNER; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareCombatTasks", name = "Announce combat tasks", position = 10,
-        description = "Announce each combat achievement task you complete, with its tier and name.")
+        description = "Announce each combat achievement task you complete, with its tier, name, points and your total points.")
     default boolean shareCombatTasks() { return false; }
 
     @ConfigItem(section = activitySection, keyName = "combatTaskMinTier", name = "Lowest combat task tier", position = 11,
@@ -297,7 +309,7 @@ public interface IroncladEventsConfig extends Config
     default CombatTaskTier combatTaskMinTier() { return CombatTaskTier.EASY; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = activitySection, keyName = "shareDiaries", name = "Announce diaries", position = 12,
-        description = "Announce each achievement diary tier you finish, with its area.")
+        description = "Announce each achievement diary tier you finish, with its area and how many diaries you have finished in all.")
     default boolean shareDiaries() { return false; }
 
     @ConfigItem(section = activitySection, keyName = "diaryMinTier", name = "Lowest diary tier", position = 13,
@@ -310,8 +322,12 @@ public interface IroncladEventsConfig extends Config
 
     // ── 10. Notices and panel ────────────────────────────────────────────────
     @ConfigItem(section = noticesSection, keyName = "chatNotices", name = "Chat messages", position = 0,
-        description = "Show a game chat message when a claim is filed, approved or denied. Nothing is sent.")
+        description = "Show a game chat message when a claim is filed, approved or denied. At most one a minute; the rest are bundled into one line. Nothing is sent.")
     default boolean chatNotices() { return true; }
+
+    @ConfigItem(section = noticesSection, keyName = "chatNoticeColor", name = "Chat message colour", position = 4,
+        description = "The colour of the plugin's game chat messages, so they stand out from the game's own.")
+    default java.awt.Color chatNoticeColor() { return new java.awt.Color(0x3DFFBB); }
 
     @ConfigItem(section = noticesSection, keyName = "desktopNotices", name = "Desktop notifications", position = 1,
         description = "Show a desktop notification for claim decisions and event updates. Nothing is sent.")
@@ -320,4 +336,23 @@ public interface IroncladEventsConfig extends Config
     @ConfigItem(section = noticesSection, keyName = "showPanel", name = "Show side panel", position = 2,
         description = "Show the Ironclad Events button in RuneLite's sidebar. Nothing is sent.")
     default boolean showPanel() { return true; }
+
+    @ConfigItem(warning = THIRD_PARTY_WARNING, section = noticesSection, keyName = "sendErrorReports", name = "Send error reports", position = 3,
+        description = "When an upload is refused or the plugin hits an error, send staff what failed so they can fix it: the upload type, the error, how often, and your plugin and RuneLite versions. Never what was being uploaded.")
+    default boolean sendErrorReports() { return false; }
+
+    // ── 11. Event codeword ───────────────────────────────────────────────────
+    @ConfigItem(section = codewordSection, keyName = "showCodeword", name = "Show event codeword", position = 0,
+        description = "While one of your events is on, show its password and the time on screen, as Wise Old Man's event codeword does. The password comes from the site once Discord has posted it. Nothing is sent.")
+    default boolean showCodeword() { return true; }
+
+    @ConfigItem(section = codewordSection, keyName = "codewordTimestamp", name = "Show date and time", position = 1,
+        description = "Show the date and time (UTC) beside the codeword.")
+    default boolean codewordTimestamp() { return true; }
+
+    @ConfigItem(section = codewordSection, keyName = "codewordColor", name = "Codeword colour", position = 2, description = "Colour of the codeword.")
+    default java.awt.Color codewordColor() { return new java.awt.Color(0x29F804); }
+
+    @ConfigItem(section = codewordSection, keyName = "codewordTimestampColor", name = "Date and time colour", position = 3, description = "Colour of the date and time.")
+    default java.awt.Color codewordTimestampColor() { return java.awt.Color.WHITE; }
 }

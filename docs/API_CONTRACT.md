@@ -33,7 +33,7 @@ The bot’s existing 48-hour event teardown clears bank counts and their duplica
 
 ## 2026-11-17 additions
 
-`POST /death` is multipart with the same identity/UUID envelope. Its payload has only `at`; optional `screenshot` uses independent `autoDeaths`/`deathScreenshots` consent. Server flag `deaths` defaults off. Dink and plugin pair nearest unpaired deaths within 90 seconds in the existing receipt store, independently of loss values. Distinct rapid plugin deaths use distinct UUIDs; Dink retains its legacy same-loss/minute retry identity. Simultaneous delivery returns retryable 503 until the first feed finishes. Own-death reports do not need automatic drops. Since loss values are never collected, the Dink GP floor applies only to value-bearing Dink reports; the plugin death feature explicitly accepts unknown-value deaths.
+`POST /death` is multipart with the same identity/UUID envelope. Its payload has `at` (and from 1.1.1 the death details listed at the end); optional `screenshot` uses independent `autoDeaths`/`deathScreenshots` consent. Server flag `deaths` defaults off. Dink and plugin pair nearest unpaired deaths within 90 seconds in the existing receipt store, independently of loss values. Distinct rapid plugin deaths use distinct UUIDs; Dink retains its legacy same-loss/minute retry identity. Simultaneous delivery returns retryable 503 until the first feed finishes. Own-death reports do not need automatic drops. Since loss values are never collected, the Dink GP floor applies only to value-bearing Dink reports; the plugin death feature explicitly accepts unknown-value deaths.
 
 `POST /activity` accepts up to 20 typed own events: `pet`, `level` (skill/99), `total` (hundred-level milestone) or `clue` (tier/count), each with `at`. Server flags `pets`, `milestones` and `clues` default off. Local controls `sharePets`, `shareMilestones` and `shareClues` are independent. Raw chat, location, other player information and gear are not accepted into storage. Pet and level announcements reuse Dink’s channel and cross-feed receipt keys; explicit plugin flags are independent of Dink-only notifier toggles. Weekly activity is informational, never a scorer input. History is deleted after 30 days by the existing cleanup sweep; members can delete it earlier.
 
@@ -65,3 +65,16 @@ The member approves the code on `/plugin` while signed in; the plugin then write
 - `/loot` carries `wallOfFame: boolean`. `false` still files event claims but the server skips the Wall of Fame post and the big-drops banner. A drop that matches an event is only sent while Event tile drops is on; other drops only while Wall of Fame drops is on.
 - `/account` parts follow their own switches: `collectionLog`; `combatAchievements`; `quests` with `diaries`; `levels` with `accountType`. A part switched off is never sent, even if collected earlier.
 - `/hello` `switches` and `clanPreset.recommended` use the keys in `IroncladEventsConfig.UPLOAD_KEYS`. Enable clan defaults only ever switches those keys on, never anything else the server names, and never switches anything off.
+
+## 1.1.1 additions (2026-11-30)
+
+Everything below is additive; 1.1.0 sends none of it and the server accepts both.
+
+- **`POST /death`** may also carry `valueLost` (gp lost, as Dink counts it, 0 in a safe area), `pvp` (true when another player killed you; that player is never named), `killer` and `killerNpcId` (the NPC, only when not PvP) and `safe` (a safe area such as the Gauntlet). The server keeps them as Dink's `extra` (`valueLost`, `isPvp`, `killerName`, `killerNpcId`, `safe`): the Wall of Shame minimum applies to them exactly as to Dink deaths, and a safe death is held to no minimum.
+- **`POST /activity`**: `pet` adds `message` (`followed`, `backpack` or `duplicate`), `names` (up to 3 candidates from the next game message or the clan broadcast; the server keeps the first that is in its pet catalog) and `milestone`. `ca` adds `points`, `totalPoints`, `tierProgress` and `tierTotal`. `diary` adds `total` (diary tiers finished). Each is range-checked and dropped when out of range.
+- **`POST /diagnostics`** (feature `diagnostics`, member switch `sendErrorReports`, off by default): `{reports:[…], runeliteVersion, gameState}`. A report has `kind` (`upload_retrying`, `upload_failed`, `upload_discarded`, `sync_failed`, `plugin_error`), `route`, `status`, `errorCode`, `message` (the site's own message), counts, timings, `siteIncident` and, for plugin errors, the exception class and the plugin's own stack frames. Never the upload's contents or an exception's message. At most 20 rows every 5 minutes; filed as `PLG-` incidents.
+- **`POST /progress`** sent within five minutes of the last now answers 200 `{accepted:0, skipped:"too_soon", retryAfterSec}` instead of 429.
+- **5xx answers** carry `incidentId`.
+- **`/sync.events[].codeword`**: the event password, only once prechecks are open (the team reveal or the start, when Discord posts it), for the on-screen codeword. Display only.
+
+The wall posts built from these follow Dink's cards (`claddyevents/services/wallCards.js`).

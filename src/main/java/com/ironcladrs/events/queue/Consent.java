@@ -39,6 +39,7 @@ public class Consent
             case "pets": return config.sharePets();
             case "milestones": return config.shareMilestones();
             case "clues": return config.shareClues();
+            case "diagnostics": return config.sendErrorReports();
             default: return false;
         }
     }

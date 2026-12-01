@@ -26,6 +26,8 @@ public final class IroncladPanel extends PluginPanel
         default void clanSettings(boolean enabled) {}
         /** Switch on these upload keys plus the clan's loot filters; the plugin re-checks every key. */
         default void clanDefaults(java.util.List<String> keys) {}
+        /** Copy the clan's current filters into the settings tab again (filters/ClanCopy). */
+        default void clanCopy() {}
         default void link() {}
         default void cancelLink() {}
     }
@@ -181,8 +183,11 @@ public final class IroncladPanel extends PluginPanel
                 select.addActionListener(event -> { selected = Json.number(choices.get(select.getSelectedIndex()), "id", -1); render(); }); content.add(select); Ui.gap(content, 6);
             }
             JsonArray owed = Json.array(chosen, "prechecksOwed");
-            if (!owed.equals(precheckSchemas.get(selected)))
-            { precheckSchemas.put(selected, owed.deepCopy()); precheckViews.put(selected, new PrecheckList(selected, owed, actions, state.feature("prechecks"), state.feature("bankPrechecks"))); }
+            PrecheckList.Bank bank = !state.feature("bankPrechecks") ? PrecheckList.Bank.OFF_ON_SITE : config.bankPrechecks() ? PrecheckList.Bank.READY : PrecheckList.Bank.SWITCH_OFF;
+            // The view is rebuilt when the owed list or the bank switch changes.
+            JsonArray schema = owed.deepCopy(); schema.add(bank.name());
+            if (!schema.equals(precheckSchemas.get(selected)))
+            { precheckSchemas.put(selected, schema); precheckViews.put(selected, new PrecheckList(selected, owed, actions, state.feature("prechecks"), bank)); }
             content.add(new EventCard(chosen, Json.array(state.sync(), "claims"), items, actions, precheckViews.get(selected), state.feature("captain"), closed));
         }
     }

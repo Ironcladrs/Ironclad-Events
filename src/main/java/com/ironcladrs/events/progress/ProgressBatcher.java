@@ -1,6 +1,7 @@
 package com.ironcladrs.events.progress;
 
 import com.google.gson.*;
+import com.ironcladrs.events.api.ApiClient;
 import com.ironcladrs.events.api.dto.Json;
 import com.ironcladrs.events.queue.*;
 import com.ironcladrs.events.sync.*;
@@ -50,7 +51,7 @@ public class ProgressBatcher
         for (String boss : bosses) { KillCountCollector.Count count = kc.get(boss); if (count != null) { kcRows.add(Json.obj("name", count.name, "count", count.count)); } }
         JsonArray activity = new JsonArray(); activeSeconds.forEach((id, seconds) -> { if (seconds > 0) { activity.add(Json.obj("eventId", id, "seconds", Math.min(900, seconds))); } });
         if (xpRows.size() == 0 && kcRows.size() == 0 && activity.size() == 0) { return; }
-        if (outbox.submit("progress", "/progress", Json.obj("at", now, "xp", xpRows, "kc", kcRows, "activeSeconds", activity), null, ignored -> {}))
+        if (outbox.submit("progress", "/progress", Json.obj("at", now, "xp", xpRows, "kc", kcRows, "activeSeconds", activity), null, this::settled))
         { activeSeconds.replaceAll((id, seconds) -> 0L); next = now.plusSeconds(sync.state().limit("progressEverySec", 300, 20, 3600)); }
     }
     private Set<String> tracked(String key, Instant at)
@@ -61,5 +62,16 @@ public class ProgressBatcher
         { for (JsonElement metric : Json.array(Json.object(value.getAsJsonObject(), "metrics"), key)) { if (metric.isJsonPrimitive()) { result.add(Json.norm(metric.getAsString())); } } } }
         return result;
     }
-    public void reset() { next = Instant.EPOCH; observedAt = null; activeSeconds.clear(); }
+    /** The site skips a report sent too soon and says when the next is welcome; a failed one waits as long. */
+    void settled(ApiClient.Result result)
+    {
+        if (result.success() && Json.text(result.data, "skipped").isEmpty()) { return; }
+        Instant welcome = Instant.now().plusSeconds(result.retryAfter());
+        if (welcome.isAfter(next)) { next = welcome; }
+    }
+    /**
+     * Keeps {@code next}: the site counts its five minutes per key, not per login, so starting over on
+     * each world hop sent progress too soon and filled chat with "couldn't reach the site" (2026-11-30).
+     */
+    public void reset() { observedAt = null; activeSeconds.clear(); }
 }

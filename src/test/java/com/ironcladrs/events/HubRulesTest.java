@@ -124,6 +124,12 @@ public class HubRulesTest
     }
     @Test public void theServerNeverTurnsOnAnUpload()
     {
+        // Showing the clan's filters in the settings tab writes settings: only filters, never an upload or Connect (2026-11-30).
+        for (String key : com.ironcladrs.events.filters.ClanCopy.KEYS)
+        {
+            assertFalse(key + ": the clan copy never writes an upload switch", Arrays.asList(IroncladEventsConfig.UPLOAD_KEYS).contains(key));
+            assertNotEquals("the clan copy never writes Connect", "connect", key);
+        }
         // The clan preset narrows; it is never read for an upload switch (audit SEC-1, PK loot).
         List<String> found = new ArrayList<>();
         sources().forEach((file, source) -> {
@@ -133,7 +139,11 @@ public class HubRulesTest
         });
         // Linking saves the key the member just approved on the site; nothing else outside the plugin writes config.
         for (String hit : hits(Pattern.compile("setConfiguration\\("), false, f -> !f.equals("IroncladEventsPlugin.java")))
-        { if (!(hit.startsWith("sync/AccountLinker.java") && hit.contains("\"apiKey\""))) { found.add(hit); } }
+        {
+            // The clan copy writes only ClanCopy.KEYS, which the check above holds to filters (never an upload or Connect).
+            if (hit.startsWith("filters/ClanCopy.java")) { continue; }
+            if (!(hit.startsWith("sync/AccountLinker.java") && hit.contains("\"apiKey\""))) { found.add(hit); }
+        }
         none("A server value never reads or writes an upload switch; only the member's confirmed clan-defaults action writes them", found);
         String plugin = read(MAIN.resolve("IroncladEventsPlugin.java").toString());
         assertTrue("clan defaults only ever write known upload keys", plugin.contains("allowed.retainAll(Arrays.asList(IroncladEventsConfig.UPLOAD_KEYS))"));

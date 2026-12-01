@@ -5,6 +5,7 @@ import com.ironcladrs.events.*;
 import com.ironcladrs.events.api.ApiClient;
 import com.ironcladrs.events.api.dto.Json;
 import com.ironcladrs.events.notice.ChatNotices;
+import com.ironcladrs.events.notice.ErrorReports;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Consumer;
@@ -23,6 +24,7 @@ public class Outbox
     @Inject private Consent consent;
     @Inject private IroncladEventsConfig config;
     @Inject private ChatNotices notices;
+    @Inject private ErrorReports errors;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
     private final Deque<Entry> entries = new ArrayDeque<>();
     private long generation = -1;
@@ -64,17 +66,28 @@ public class Outbox
             if (expected != guard.generation()) { return; } busy = false;
             if (result.success())
             {
-                entries.remove(entry); outage = false; entry.callback.accept(result);
+                entries.remove(entry); entry.callback.accept(result);
+                if (entries.isEmpty()) { outage = false; }
                 status.accept(result.status == 409 ? "Already received by the site." : "Received by the site.");
             }
-            else if (result.retryable())
+            else if (result.retryable() && !snapshot(entry.feature))
             {
                 entry.attempts++; entry.due = Instant.now().plusSeconds(Math.max(delay(entry.attempts), result.status == 429 ? result.retryAfter() : 0));
                 nextAttempt = entry.due;
-                if (!outage) { outage = true; notices.queued(entries.size()); }
-                status.accept("Couldn't reach the site; " + entries.size() + " upload(s) queued.");
+                errors.upload("upload_retrying", entry.feature, entry.path, result, entry.attempts, entry.created, entries.size());
+                // Only a site that can't be reached is an outage, told once until the queue empties. A "slow down"
+                // is not one: it put "couldn't reach the site" in chat over and over (2026-11-30).
+                boolean down = result.status == 0 || result.status >= 500;
+                if (down && !outage) { outage = true; notices.queued(entries.size()); }
+                status.accept(down ? "Couldn't reach the site; " + entries.size() + " upload(s) queued." : "The site asked to slow down; " + entries.size() + " upload(s) waiting.");
             }
-            else { entries.remove(entry); status.accept(result.message()); entry.callback.accept(result); }
+            else
+            {
+                entries.remove(entry); entry.callback.accept(result);
+                errors.upload("upload_failed", entry.feature, entry.path, result, entry.attempts + 1, entry.created, entries.size());
+                if (entries.isEmpty()) { outage = false; }
+                status.accept(result.message());
+            }
         });
     }
     /**
@@ -84,9 +97,13 @@ public class Outbox
      */
     private void discard(Entry entry, String reason)
     {
-        entries.remove(entry); status.accept(reason);
-        entry.callback.accept(new ApiClient.Result(0, Json.obj("message", reason), "", false));
+        entries.remove(entry); entry.callback.accept(new ApiClient.Result(0, Json.obj("message", reason), "", false));
+        errors.discarded(entry.feature, entry.path, reason, entry.attempts, entry.created, entries.size());
+        if (entries.isEmpty()) { outage = false; }
+        status.accept(reason);
     }
+    /** Progress is a snapshot of current totals; the next one replaces it, so a refused one is dropped, not retried. */
+    static boolean snapshot(String feature) { return "progress".equals(feature); }
     private int heldImageBytes() { int total = 0; for (Entry entry : entries) { if (entry.image != null) { total += entry.image.length; } } return total; }
     public static int delay(int attempt) { return attempt <= 1 ? 5 : attempt == 2 ? 15 : 60; }
     private static final class Entry

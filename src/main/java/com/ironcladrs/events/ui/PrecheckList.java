@@ -9,7 +9,9 @@ import javax.swing.*;
 /** Capture previews stay local until the member presses Send. */
 public final class PrecheckList extends JPanel
 {
-    public PrecheckList(long eventId, JsonArray prechecks, IroncladPanel.Actions actions, boolean picturesAvailable, boolean bankAvailable)
+    /** Whether a bank check can be answered from the game: the site offers it, and the member's own switch is on. */
+    public enum Bank { OFF_ON_SITE, SWITCH_OFF, READY }
+    public PrecheckList(long eventId, JsonArray prechecks, IroncladPanel.Actions actions, boolean picturesAvailable, Bank bank)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(Component.LEFT_ALIGNMENT);
         int count = 0;
@@ -20,7 +22,13 @@ public final class PrecheckList extends JPanel
             if (count > 1) { add(Box.createVerticalStrut(6)); }
             add(Ui.bold(Json.text(precheck, "label"), Ui.WIDTH)); add(Ui.muted(Json.text(precheck, "instructions"), Ui.WIDTH));
             String kind = Json.text(precheck, "kind");
-            if (kind.equals("bank")) { add(Ui.text(bankAvailable ? "Open your bank to review the asked counts." : "Plugin bank checks are not available yet. Use the site.")); }
+            if (kind.equals("bank"))
+            {
+                // The member's switch counts too: with it off, opening the bank shows nothing (2026-11-30).
+                add(Ui.text(bank == Bank.READY ? "Open your bank to review the asked counts."
+                    : bank == Bank.SWITCH_OFF ? "Turn on Bank prechecks in the plugin settings, under Events, then open your bank."
+                    : "Plugin bank checks are not available yet. Use the site."));
+            }
             else if (kind.equals("picture"))
             {
                 JPanel preview = Ui.column(); add(preview);

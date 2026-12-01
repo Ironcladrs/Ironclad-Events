@@ -5,6 +5,7 @@ import com.ironcladrs.events.*;
 import com.ironcladrs.events.api.ApiClient;
 import com.ironcladrs.events.api.dto.Json;
 import com.ironcladrs.events.notice.ChatNotices;
+import com.ironcladrs.events.notice.ErrorReports;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -19,6 +20,7 @@ public class SyncService
     @Inject private IroncladEventsConfig config;
     @Inject private ApiClient api;
     @Inject private ChatNotices notices;
+    @Inject private ErrorReports errors;
     @Inject private com.ironcladrs.events.filters.RarityTable rarity;
     private SessionState state = SessionState.empty("Connect in settings to get started.");
     private Consumer<SessionState> listener = ignored -> {};
@@ -99,7 +101,7 @@ public class SyncService
     }
     private void failure(ApiClient.Result result, Instant now)
     {
-        failures++;
+        failures++; errors.sync(result);
         next = now.plusSeconds(Math.max(result.status == 429 ? result.retryAfter() : 0, backoff(failures)));
         // Only a bad key, an unlinked account or an outdated plugin stops syncing until the member acts;
         // any other error (a passing 400 or 404 during a site deploy) backs off and tries again (audit BUG-4).
