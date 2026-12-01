@@ -3,6 +3,7 @@ package com.ironcladrs.events.notice;
 import com.google.gson.*;
 import com.ironcladrs.events.IroncladEventsConfig;
 import com.ironcladrs.events.api.dto.Json;
+import java.time.Instant;
 import java.util.*;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -10,7 +11,10 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.client.Notifier;
 
-/** Only fixed templates go into RuneLite chat; remote values cannot inject formatting. */
+/**
+ * Only fixed templates go into RuneLite chat; remote values cannot inject formatting. At most one line a
+ * minute: lines in between are held and posted as one summary, so a busy event can't flood the chat.
+ */
 @Singleton
 public class ChatNotices
 {
@@ -20,9 +24,35 @@ public class ChatNotices
     private final LinkedHashSet<String> seen = new LinkedHashSet<>();
     private boolean initialized;
     private final LinkedHashSet<String> recordedClaims = new LinkedHashSet<>();
-    public void reset() { seen.clear(); recordedClaims.clear(); initialized = false; }
-    public void line(String text)
-    { if (config.chatNotices()) { client.addChatMessage(ChatMessageType.CONSOLE, "", "Ironclad: " + text, null); } }
+    static final int GAP_SEC = 60, SHOWN = 2, MAX_HELD = 50;
+    private final List<String> held = new ArrayList<>();
+    private Instant quietUntil = Instant.EPOCH;
+    public void reset() { seen.clear(); recordedClaims.clear(); initialized = false; held.clear(); quietUntil = Instant.EPOCH; }
+    public void line(String text) { line(text, Instant.now()); }
+    void line(String text, Instant now)
+    {
+        if (!config.chatNotices()) { return; }
+        if (now.isBefore(quietUntil)) { if (held.size() < MAX_HELD) { held.add(text); } return; }
+        post(text); quietUntil = now.plusSeconds(GAP_SEC);
+    }
+    /** Called each pulse: once the minute is up, everything held goes out as one line. */
+    public void tick(Instant now)
+    {
+        if (held.isEmpty() || now.isBefore(quietUntil)) { return; }
+        if (config.chatNotices()) { post(summary(held)); quietUntil = now.plusSeconds(GAP_SEC); }
+        held.clear();
+    }
+    static String summary(List<String> lines)
+    {
+        if (lines.size() == 1) { return lines.get(0); }
+        List<String> shown = new ArrayList<>();
+        for (String line : lines.subList(0, Math.min(SHOWN, lines.size()))) { String trimmed = line.trim(); shown.add(trimmed.endsWith(".") ? trimmed.substring(0, trimmed.length() - 1) : trimmed); }
+        int more = lines.size() - shown.size();
+        return lines.size() + " updates: " + String.join("; ", shown) + (more > 0 ? "; and " + more + " more in the side panel." : ".");
+    }
+    /** In the member's chosen colour (#3dffbb by default). Remote values have no tags (Json.safe), so the colour can't be broken out of. */
+    private void post(String text)
+    { client.addChatMessage(ChatMessageType.CONSOLE, "", net.runelite.client.util.ColorUtil.wrapWithColorTag("Ironclad: " + text, config.chatNoticeColor()), null); }
     public void queued(int count) { line("couldn't reach the site; " + count + " item(s) queued."); }
     public void filed(String item, String label) { line("filed " + Json.safe(item) + " for " + Json.safe(label) + ". Waiting for staff."); }
     public void filed(String item, String label, String claimKey)

@@ -20,7 +20,7 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Connect to ironcladrs.com | The one switch that lets this plugin talk to ironcladrs.com. Off: nothing is ever sent. On: it loads your events, team, tasks and claims into the side panel, and the uploads you pick in sections 2 to 9 can send. Each of those starts off. |
 | Event tile drops | When a drop matches a tile or target in a live event you are rostered in, file the claim for you: items, source, kill count and time. Staff still review every claim. If this is off, matching drops are not sent at all. |
 | Wall of Fame drops | Send other drops worth at least the Wall of Fame minimum so they are posted on the clan's Wall of Fame. Off: event drops still file, but are never posted to the wall by this plugin. |
-| Screenshots on drops | Add a screenshot of your whole game window, chat included, to each drop sent above, as proof for staff. |
+| Screenshots on drops | Add a screenshot of your whole game window, chat included, to each drop sent above. Staff see it as proof, and drops posted to the Wall of Fame show it in the clan Discord, as Dink does. |
 | Bank prechecks | When an event precheck asks how many of an item you own, open your bank and the side panel shows the exact counts it will send. Nothing is sent until you press Send, unless you chose Send automatically for that event: then later bank changes for that event send on their own. Only the asked items are counted, from bank, inventory and equipment. |
 | Live event progress | During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man. |
 | Collection log | Send which collection log slots you have and how many, when you open your log and when you get a new slot. Used by Collection Log Hunt, collection prechecks and your site profile. Open your log once so it can be read. |
@@ -30,13 +30,14 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Submit personal bests | When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder. Staff approve it before it shows. |
 | Screenshots on PBs | Add a screenshot of your whole game window, chat included, to each personal best sent, as proof for staff. |
 | Relay clan chat | Copy the Ironclad clan channel to the clan's Discord, as Clan Chat Webhooks does: members' messages (sender, rank, account type, text and time). The clan's system broadcasts (drops, levels, pets, joins) are added only if you turn on Include clan broadcasts, which starts off. Guest, friends, public and private chat are never sent. |
-| Announce my deaths | Post your own deaths to the clan's Wall of Shame in Discord. No location, killer names or item losses are sent. |
+| Announce my deaths | Post your own deaths to the clan's Wall of Shame in Discord, as Dink does: the gp you lost, the monster that killed you, and whether it was another player. A player who kills you is never named. No location or item list is sent. |
 | Screenshots on deaths | Also post a screenshot of your game window, chat included, with each death. Anyone in the clan Discord channel can see it. |
-| Announce my pets | When you get a pet, send the game's pet message so the clan can celebrate it in Discord. |
+| Announce my pets | When you get a pet, send the game's pet message and the pet's name (from the game's next message or the clan broadcast) so the clan can celebrate it in Discord. |
 | Announce 99s and totals | Send your new 99s and total-level milestones for clan announcements. Levels you already had are never announced. |
 | Share clue completions | Send the tier and your completion count each time you finish a clue, for clan clue stats. |
-| Announce combat tasks | Announce each combat achievement task you complete, with its tier and name. |
-| Announce diaries | Announce each achievement diary tier you finish, with its area. |
+| Announce combat tasks | Announce each combat achievement task you complete, with its tier, name, points and your total points. |
+| Announce diaries | Announce each achievement diary tier you finish, with its area and how many diaries you have finished in all. |
+| Send error reports | When an upload is refused or the plugin hits an error, send staff what failed so they can fix it: the upload type, the HTTP status and error code, how often and how long it waited, and your plugin and RuneLite versions. Never what was being uploaded (no chat text, other players or screenshots) and never an error's message. Held in memory and sent at most every five minutes. |
 | Send PK loot | Send loot from player kills to the Wall of Fame as "Player kill". The other player's name is never sent. Needs Wall of Fame drops on. Only your own switch counts: clan filters never turn it on. |
 
 Connect and all twenty upload settings are off by default and carry RuneLite’s full third-party-server warning. After linking, the panel's **Use clan defaults** button turns on the uploads the clan recommends in one press, after one confirmation that names each one and repeats the warning. Picture prechecks are explicit **Capture → preview → Send** actions; they do not depend on the automatic-screenshot switch. Bank rules may approve exact matches automatically; mismatches go to staff. A staff-selected collection-log precheck can use a fresh synced snapshot as evidence for review.
@@ -46,6 +47,10 @@ Connect and all twenty upload settings are off by default and carry RuneLite’s
 Never sent: position, region, world number, combat state, other players’ gear or locations, bank contents beyond asked counts, inventory contents, GE offers, wealth, friends, or other chat. No character model or appearance upload. Own deaths and their screenshots have separate opt-in controls; they work independently of automatic drops.
 
 Chat notices, desktop notices and the side panel are local settings and default on; they send no data.
+
+## Event codeword
+
+While one of your events is on, the plugin shows its password and the date and time (UTC) in a corner of the game screen, as Wise Old Man's event codeword does, so your screenshots prove when they were taken. The password comes from the site, and only once Discord has posted it (the team reveal or the start). It is display only: nothing is sent. Turn it off or change its colours under **11. Event codeword**; drag it with Alt held to move it.
 
 ## Stop or delete sharing
 

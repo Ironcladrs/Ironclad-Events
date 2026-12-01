@@ -16,7 +16,7 @@ import okhttp3.*;
 public class ApiClient
 {
     public static final String BASE_URL = "https://ironcladrs.com/ingest/plugin/v1";
-    public static final String VERSION = "1.1.0";
+    public static final String VERSION = "1.1.1";
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
     private static final int MAX_RESPONSE_BYTES = 2_000_000;
     @Inject private OkHttpClient http;
@@ -29,7 +29,7 @@ public class ApiClient
                         byte[] image, String etag, Consumer<Result> callback)
     {
         if (identity == null) { callback.accept(new Result(0, Json.obj("message", "Log in and connect first."), "", false)); return; }
-        if (!path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|session|recommendations/[0-9]+/response)"))
+        if (!path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|diagnostics|session|recommendations/[0-9]+/response)"))
         { throw new IllegalArgumentException("Unsupported plugin endpoint"); }
         if (transport == null) { transport = http.newBuilder().followRedirects(false).followSslRedirects(false).build(); }
         HttpUrl.Builder url = HttpUrl.parse(BASE_URL + path).newBuilder();

@@ -20,7 +20,49 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
-## 1.1.0 update PR (draft)
+## 1.1.1 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.1`
+
+**Entry file change:** only `commit=`, to the commit that holds 1.1.1. `warning=` and `authors=cjlund9` are
+unchanged: the warning already covers "other data you choose to turn on", and the one new upload has its
+own switch that starts off with the same warning.
+
+**Description:**
+
+> Update to 1.1.1: fixes from member reports and our own audit (`docs/audits/2026-11-30.md`). No new
+> dependencies, URLs, menu actions or client scripts. Everything still goes only to
+> `https://ironcladrs.com` through the injected OkHttp client.
+>
+> - **Chat:** "couldn't reach the site" was posted on every world hop (the site rate-limited a progress
+>   upload and the plugin read that as an outage). It now shows only for a real outage, once. The
+>   plugin's own chat lines are capped at one a minute (the rest bundled into one line) and get a
+>   colour setting.
+> - **New opt-in switch, "Send error reports":** off by default, with the third-party warning. When an
+>   upload is refused or the plugin hits an error, it sends what failed: route, HTTP status, error code,
+>   counts, plugin and RuneLite versions, and for plugin errors the exception class and the plugin's own
+>   stack frames. Never upload contents or exception messages. At most once every five minutes.
+> - **Death, pet, combat task and diary announcements** (each behind its existing opt-in switch) now
+>   carry what the clan's Dink cards show: gp lost, the NPC that killed you and whether another player
+>   did (never that player's name), the pet's name from the game's next message, combat task points
+>   from the player's own varbits, and the number of diaries finished.
+> - **Event codeword:** while a member's event is on, an overlay shows its password and the time (UTC),
+>   like Wise Old Man's event codeword, so screenshots prove when they were taken. Display only; the
+>   password comes from the site once the clan has posted it.
+> - **Clan filters shown in the settings tab:** "Use clan filters" already applied the clan's filter
+>   values live but left the member's own showing in the settings tab. Turning it on now saves the
+>   member's own filter values and copies the clan's into those settings; turning it off puts the
+>   member's back. This is one new settings write, made only when the member turns clan filters on or
+>   presses Update in the side panel, and only to filter settings, never an upload switch or Connect
+>   (`filters/ClanCopy.java`; `HubRulesTest` checks it).
+> - **Fixes:** the bank precheck card now shows with nothing worn or carried, and says when the
+>   member's own Bank prechecks switch is off; a started Karamja diary is no longer counted as done.
+>
+> Tested in game by the owner. `./gradlew build`: 124 tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
+## 1.1.0 update PR (merged 2026-11-30, runelite/plugin-hub#21576)
 
 **Title:** `Update Ironclad Events to 1.1.0`
 

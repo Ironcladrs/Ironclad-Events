@@ -24,7 +24,7 @@ public class DeathListenerTest
         listener.onActorDeath(new ActorDeath(player)); listener.onActorDeath(new ActorDeath(player));
         ArgumentCaptor<JsonObject> payload = ArgumentCaptor.forClass(JsonObject.class);
         verify(outbox).submit(eq("deaths"),eq("/death"),payload.capture(),isNull(),any());
-        assertEquals(1,payload.getValue().size()); assertTrue(payload.getValue().has("at")); verifyNoInteractions(shots);
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("at","valueLost","pvp")),payload.getValue().keySet()); assertFalse(payload.getValue().get("pvp").getAsBoolean()); verifyNoInteractions(shots);
         when(consent.allows("deaths")).thenReturn(false); when(client.getTickCount()).thenReturn(20); listener.onActorDeath(new ActorDeath(player)); verifyNoMoreInteractions(outbox);
     }
 }

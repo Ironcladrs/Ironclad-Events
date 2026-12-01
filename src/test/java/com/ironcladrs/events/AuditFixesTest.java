@@ -110,7 +110,7 @@ public class AuditFixesTest
             PlayerGuard guard = mock(PlayerGuard.class);
             when(consent.allows(anyString())).thenReturn(true); when(guard.identity()).thenReturn(TestSupport.identity()); when(guard.generation()).thenReturn(1L);
             TestSupport.inject(outbox, "api", api); TestSupport.inject(outbox, "consent", consent); TestSupport.inject(outbox, "guard", guard);
-            TestSupport.inject(outbox, "config", config); TestSupport.inject(outbox, "notices", mock(ChatNotices.class));
+            TestSupport.inject(outbox, "config", config); TestSupport.inject(outbox, "notices", mock(ChatNotices.class)); TestSupport.inject(outbox, "errors", mock(com.ironcladrs.events.notice.ErrorReports.class));
             doAnswer(call -> { images.add(call.getArgument(4)); last = call.getArgument(6); return null; })
                 .when(api).request(any(), anyString(), anyString(), any(), nullable(byte[].class), nullable(String.class), any());
         }

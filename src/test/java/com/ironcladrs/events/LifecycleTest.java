@@ -24,7 +24,7 @@ public class LifecycleTest
         TestSupport.inject(plugin, "api", mock(ApiClient.class)); TestSupport.inject(plugin, "sync", mock(SyncService.class));
         TestSupport.inject(plugin, "outbox", mock(Outbox.class)); TestSupport.inject(plugin, "screenshots", mock(Screenshots.class));
         TestSupport.inject(plugin, "bank", mock(BankAttestor.class)); TestSupport.inject(plugin, "xp", mock(XpCollector.class));
-        TestSupport.inject(plugin, "kc", mock(KillCountCollector.class)); TestSupport.inject(plugin, "progress", mock(ProgressBatcher.class));
+        TestSupport.inject(plugin, "kc", mock(KillCountCollector.class)); TestSupport.inject(plugin, "progress", mock(ProgressBatcher.class)); TestSupport.inject(plugin, "errors", mock(com.ironcladrs.events.notice.ErrorReports.class));
         TestSupport.inject(plugin, "collection", mock(CollectionLogReader.class)); TestSupport.inject(plugin, "newItems", mock(NewItemListener.class));
         TestSupport.inject(plugin, "deaths", mock(com.ironcladrs.events.death.DeathListener.class)); TestSupport.inject(plugin, "activity", mock(com.ironcladrs.events.activity.ActivityCollector.class));
         TestSupport.inject(plugin, "pbs", mock(PersonalBestListener.class)); TestSupport.inject(plugin, "chat", mock(ClanChatRelay.class));

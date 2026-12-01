@@ -10,6 +10,8 @@ import com.ironcladrs.events.capture.*;
 import com.ironcladrs.events.chat.ClanChatRelay;
 import com.ironcladrs.events.clog.*;
 import com.ironcladrs.events.loot.LootCollector;
+import com.ironcladrs.events.notice.ChatNotices;
+import com.ironcladrs.events.notice.ErrorReports;
 import com.ironcladrs.events.pb.PersonalBestListener;
 import com.ironcladrs.events.precheck.*;
 import com.ironcladrs.events.progress.*;
@@ -52,6 +54,10 @@ public class IroncladEventsPlugin extends Plugin
     @Inject private ApiClient api;
     @Inject private SyncService sync;
     @Inject private Outbox outbox;
+    @Inject private ErrorReports errors;
+    @Inject private ChatNotices notices;
+    @Inject private net.runelite.client.ui.overlay.OverlayManager overlayManager;
+    @Inject private com.ironcladrs.events.ui.CodewordOverlay codeword;
     @Inject private WorkExecutor work;
     @Inject private Screenshots screenshots;
     @Inject private LootCollector loot;
@@ -79,7 +85,7 @@ public class IroncladEventsPlugin extends Plugin
 
     @Override protected void startUp()
     {
-        running = true; guard.activate(); work.start();
+        running = true; guard.activate(); work.start(); overlayManager.add(codeword);
         register(loot);
         register(bank);
         register(xp);
@@ -116,15 +122,17 @@ public class IroncladEventsPlugin extends Plugin
     {
         guard.refresh();
         if (activeGeneration != guard.generation()) { resetSession(); }
-        Instant now = Instant.now(); sync.tick(now);
-        outbox.pump(now); progress.tick(now); account.tick(now); chat.tick(now); activity.tick(now);
+        Instant now = Instant.now();
+        try { sync.tick(now); outbox.pump(now); progress.tick(now); account.tick(now); chat.tick(now); activity.tick(now); notices.tick(now); codeword.refresh(sync.state(), now); }
+        catch (RuntimeException ex) { log.debug("Ironclad Events pulse failed", ex); errors.exception("pulse", ex); }
+        errors.tick(now);
         if (shownOutbox != outbox.size())
         { shownOutbox = outbox.size(); int count = shownOutbox; SwingUtilities.invokeLater(() -> { if (running && panel != null) { panel.unsent(count); } }); }
     }
     private void resetSession()
     {
         activeGeneration = guard.generation();
-        api.cancelAll(); outbox.clear(); bank.reset(); xp.reset(); kc.reset(); progress.reset();
+        api.cancelAll(); outbox.clear(); bank.reset(); xp.reset(); kc.reset(); progress.reset(); errors.reset();
         collection.reset(); newItems.reset(); account.reset(); pbs.reset(); chat.reset(); deaths.reset(); activity.reset(); screenshots.reset(); sync.reset();
     }
     private void publish(SessionState state)
@@ -134,7 +142,7 @@ public class IroncladEventsPlugin extends Plugin
     }
     @Override protected void shutDown()
     {
-        running = false;
+        running = false; overlayManager.remove(codeword); codeword.clear();
         PlayerGuard.Identity old = guard.identity(); guard.deactivate();
         if (ticker != null) { ticker.cancel(false); ticker = null; }
         linker.cancel(); linker.listen(ignored -> {});
@@ -163,6 +171,15 @@ public class IroncladEventsPlugin extends Plugin
         if (!IroncladEventsConfig.GROUP.equals(event.getGroup()) || !running) { return; }
         com.ironcladrs.events.filters.Rules.configChanged();
         SwingUtilities.invokeLater(() -> { if (running) { visibility(); if (panel != null) { panel.render(); } } });
+        // Clan filters on: show the clan's values in the settings tab (own ones saved); off: put the member's back.
+        if ("useClanSettings".equals(event.getKey()) || "uimClanSettings".equals(event.getKey()) && config.useClanSettings())
+        {
+            clientThread.invoke(() -> {
+                if (!running) { return; }
+                if (config.useClanSettings()) { com.ironcladrs.events.filters.ClanCopy.apply(configManager, sync.state().clanPreset(), config.uimClanSettings()); }
+                else { com.ironcladrs.events.filters.ClanCopy.restore(configManager); }
+            });
+        }
         if (!IDENTITY_KEYS.contains(event.getKey()))
         {
             if (Arrays.asList(IroncladEventsConfig.UPLOAD_KEYS).contains(event.getKey()))
@@ -214,6 +231,8 @@ public class IroncladEventsPlugin extends Plugin
                     configManager.setConfiguration(IroncladEventsConfig.GROUP, "useClanSettings", true);
                 });
             }
+            @Override public void clanCopy()
+            { dispatch(generation, () -> com.ironcladrs.events.filters.ClanCopy.apply(configManager, sync.state().clanPreset(), config.uimClanSettings())); }
             @Override public void sync() { dispatch(generation, () -> sync.manual(Instant.now())); }
             @Override public void link() { if (running) { linker.start(); } }
             @Override public void cancelLink() { linker.cancel(); }
