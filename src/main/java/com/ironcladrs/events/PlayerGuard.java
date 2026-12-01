@@ -21,6 +21,14 @@ public class PlayerGuard
 
     public synchronized boolean refresh()
     {
+        // A teleport or region load (LOADING), a world hop (HOPPING) or a short disconnect (CONNECTION_LOST) is
+        // the same session: keep who is connected. Treating it as a logout reset everything on every teleport,
+        // cancelling uploads in flight, emptying the queue and blanking the codeword (2026-12-01, screen recording).
+        // After it, LOGGED_IN compares again, so a hop to another world type or account still resets.
+        GameState state = client.getGameState();
+        if (identity != null && active && config.connect() && config.apiKey().equals(identity.key())
+            && (state == GameState.LOADING || state == GameState.HOPPING || state == GameState.CONNECTION_LOST))
+        { return false; }
         Identity next = null;
         if (active && config.connect() && config.apiKey().matches("ice_[A-Za-z0-9_-]{43}")
             && client.getGameState() == GameState.LOGGED_IN && client.getLocalPlayer() != null

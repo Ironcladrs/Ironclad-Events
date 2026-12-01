@@ -52,13 +52,13 @@ public class LootSubmitter
         boolean wall = always || viaRarity || valued;
         if (pk) { event = false; }
         if (event ? !config.autoDrops() : !(wall && config.wallOfFameDrops())) { return; }
-        long generation = guard.generation();
+        PlayerGuard.Identity who = guard.identity();
         JsonObject payload = Json.obj("occurredAt", at, "source", source, "items", items, "wallOfFame", config.wallOfFameDrops());
         // Tells the site why a drop below the minimum was sent, so it still reaches the wall.
         if (!valued && (always || viaRarity)) { payload.addProperty("wallReason", always ? "always" : "rare"); }
         Consumer<byte[]> send = image -> {
-            if (generation != guard.generation() || !consent.allows(feature)) { return; }
-            outbox.submit(feature, "/loot", payload, image, result -> {
+            // The account the drop happened on, even if it has logged out since (2026-12-01).
+            outbox.submit(who, feature, "/loot", payload, image, result -> {
                 if (!result.success() || Json.flag(result.data, "duplicate")) { return; }
                 String item = Json.text(items.get(0).getAsJsonObject(), "name");
                 for (JsonElement filed : Json.array(result.data, "filed")) { if (filed.isJsonObject()) { notices.filed(item, Json.text(filed.getAsJsonObject(), "label"), Json.text(filed.getAsJsonObject(), "kind") + ":" + Json.text(filed.getAsJsonObject(), "id")); } }

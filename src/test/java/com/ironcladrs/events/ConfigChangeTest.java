@@ -53,6 +53,7 @@ public class ConfigChangeTest
     @Test public void aNewKeyResetsOnce()
     {
         change("apiKey");
-        verify(outbox, times(1)).clear(); verify(api, atLeastOnce()).cancelAll(); verify(sync, times(1)).reset();
+        // A new key starts a new session; queued uploads stay (the old key's are withdrawn at send time by Consent).
+        verify(outbox, never()).clear(); verify(api, atLeastOnce()).cancelAll(); verify(sync, times(1)).reset();
     }
 }

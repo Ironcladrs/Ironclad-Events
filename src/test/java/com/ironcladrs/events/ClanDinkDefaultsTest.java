@@ -94,7 +94,7 @@ public class ClanDinkDefaultsTest
         ItemContainer inv = mock(ItemContainer.class); when(client.getItemContainer(InventoryID.INV)).thenReturn(inv);
         when(inv.getItems()).thenReturn(new Item[]{new Item(5, 1), new Item(5, 1), new Item(5, 1), new Item(5, 1)});
         when(items.canonicalize(anyInt())).thenAnswer(a -> a.getArgument(0)); when(items.getItemPrice(5)).thenReturn(40_000L);
-        TestSupport.inject(listener, "client", client); TestSupport.inject(listener, "consent", consent); TestSupport.inject(listener, "outbox", outbox);
+        TestSupport.inject(listener, "client", client); TestSupport.inject(listener, "consent", consent); TestSupport.inject(listener, "outbox", outbox); TestSupport.inject(listener, "guard", mock(PlayerGuard.class));
         TestSupport.inject(listener, "screenshots", mock(Screenshots.class)); TestSupport.inject(listener, "sync", sync); TestSupport.inject(listener, "items", items);
         TestSupport.inject(listener, "config", new IroncladEventsConfig() { @Override public boolean useClanSettings() { return true; } @Override public boolean autoDeaths() { return true; } });
 
@@ -103,7 +103,7 @@ public class ClanDinkDefaultsTest
 
         when(client.getVarbitValue(VarbitID.IRONMAN)).thenReturn(3); when(client.getTickCount()).thenReturn(2); listener.onActorDeath(new ActorDeath(me));
         org.mockito.ArgumentCaptor<JsonObject> payload = org.mockito.ArgumentCaptor.forClass(JsonObject.class);
-        verify(outbox).submit(eq("deaths"), eq("/death"), payload.capture(), isNull(), any());
+        verify(outbox).submit(any(), eq("deaths"), eq("/death"), payload.capture(), isNull(), any());
         assertEquals("hardcore always counts; the gp lost and PvP flag go with it, as Dink's card needs", Arrays.asList("at", "valueLost", "pvp"), new java.util.ArrayList<>(payload.getValue().keySet()));
         assertEquals("three items kept, one lost, as Dink counts it", 40_000L, payload.getValue().get("valueLost").getAsLong());
     }

@@ -27,6 +27,7 @@ public class DeathListener
     @Inject private Consent consent;
     @Inject private Screenshots screenshots;
     @Inject private Outbox outbox;
+    @Inject private com.ironcladrs.events.PlayerGuard guard;
     @Inject private net.runelite.client.game.ItemManager items;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
     private int lastTick = -1;
@@ -63,8 +64,10 @@ public class DeathListener
         if (safeArea) { payload.addProperty("safe", true); }
         if (killer instanceof NPC && killer.getName() != null)
         { payload.addProperty("killer", net.runelite.client.util.Text.removeTags(killer.getName())); payload.addProperty("killerNpcId", ((NPC) killer).getId()); }
-        if (config.deathScreenshots()) { screenshots.capture(bytes -> outbox.submit("deaths", "/death", payload, bytes, ignored -> {})); }
-        else { outbox.submit("deaths", "/death", payload, null, ignored -> {}); }
+        // The account that died, even if it logs out before the upload goes (2026-12-01).
+        com.ironcladrs.events.PlayerGuard.Identity who = guard.identity();
+        if (config.deathScreenshots()) { screenshots.capture(bytes -> outbox.submit(who, "deaths", "/death", payload, bytes, ignored -> {})); }
+        else { outbox.submit(who, "deaths", "/death", payload, null, ignored -> {}); }
     }
     /** Who killed the player, as Dink judges it: the target fighting back, else whoever was attacking. Once per death. */
     private Actor killer(Player me)

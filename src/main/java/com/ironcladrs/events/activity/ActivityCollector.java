@@ -32,6 +32,9 @@ public class ActivityCollector
     @Inject private Client client;
     @Inject private Consent consent;
     @Inject private Outbox outbox;
+    @Inject private com.ironcladrs.events.PlayerGuard guard;
+    /** The account the waiting rows belong to, so a logout still sends them as that account (2026-12-01). */
+    private com.ironcladrs.events.PlayerGuard.Identity pendingWho;
     @Inject private com.ironcladrs.events.IroncladEventsConfig config;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
     private com.ironcladrs.events.filters.Filters filters() { return com.ironcladrs.events.filters.Filters.of(config, sync.state()); }
@@ -54,6 +57,7 @@ public class ActivityCollector
     {
         if (!consent.allows(feature) || !seen.add(signature)) { return; }
         while (seen.size() > 200) { seen.remove(seen.iterator().next()); }
+        if (pending.isEmpty()) { pendingWho = guard.identity(); }
         JsonArray rows = pending.computeIfAbsent(feature, ignored -> new JsonArray());
         if (rows.size() < 100) { event.addProperty("at", Instant.now().toString()); rows.add(event); }
     }
@@ -167,5 +171,19 @@ public class ActivityCollector
         }
         next = now.plusSeconds(3);
     }
-    public void reset() { levels.clear(); pending.clear(); seen.clear(); later.clear(); pet = null; total = 0; readyTick = client.getTickCount() + 2; next = Instant.EPOCH; }
+    /** A session change. What was waiting goes now, as the account it came from, instead of being dropped. */
+    public void reset()
+    {
+        if (pet != null && pendingWho != null) { pet.addProperty("at", Instant.now().toString()); pending.computeIfAbsent("pets", ignored -> new JsonArray()).add(pet); }
+        if (pendingWho != null)
+        {
+            for (Map.Entry<String, JsonArray> waiting : pending.entrySet())
+            {
+                JsonArray batch = new JsonArray();
+                for (int i = 0; i < Math.min(20, waiting.getValue().size()); i++) { batch.add(waiting.getValue().get(i)); }
+                outbox.submit(pendingWho, waiting.getKey(), "/activity", Json.obj("events", batch), null, ignored -> {});
+            }
+        }
+        pendingWho = null;
+        levels.clear(); pending.clear(); seen.clear(); later.clear(); pet = null; total = 0; readyTick = client.getTickCount() + 2; next = Instant.EPOCH; }
 }

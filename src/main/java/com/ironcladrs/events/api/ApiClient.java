@@ -16,17 +16,22 @@ import okhttp3.*;
 public class ApiClient
 {
     public static final String BASE_URL = "https://ironcladrs.com/ingest/plugin/v1";
-    public static final String VERSION = "1.1.1";
+    public static final String VERSION = "1.1.2";
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
     private static final int MAX_RESPONSE_BYTES = 2_000_000;
     @Inject private OkHttpClient http;
     @Inject private Gson gson;
     @Inject private ClientThread clientThread;
     private final Set<Call> calls = ConcurrentHashMap.newKeySet();
+    /** Uploads already captured: a session change (a logout) lets them finish; only cancelEverything stops them. */
+    private final Set<Call> kept = ConcurrentHashMap.newKeySet();
     private OkHttpClient transport;
 
     public void request(PlayerGuard.Identity identity, String method, String path, JsonObject payload,
                         byte[] image, String etag, Consumer<Result> callback)
+    { request(identity, method, path, payload, image, etag, false, callback); }
+    public void request(PlayerGuard.Identity identity, String method, String path, JsonObject payload,
+                        byte[] image, String etag, boolean survivesSessionChange, Consumer<Result> callback)
     {
         if (identity == null) { callback.accept(new Result(0, Json.obj("message", "Log in and connect first."), "", false)); return; }
         if (!path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|diagnostics|session|recommendations/[0-9]+/response)"))
@@ -60,7 +65,7 @@ public class ApiClient
             .header("X-Ironclad-Rsn", identity.rsn).header("X-Ironclad-Account-Hash", Long.toString(identity.accountHash))
             .header("X-Ironclad-World-Types", identity.payload().get("worldTypes").toString());
         if (etag != null && !etag.isEmpty()) { request.header("If-None-Match", etag); }
-        Call call = transport.newCall(request.build()); calls.add(call);
+        Call call = transport.newCall(request.build()); calls.add(call); if (survivesSessionChange) { kept.add(call); }
         call.enqueue(new Callback()
         {
             @Override public void onFailure(Call failed, java.io.IOException ex)
@@ -86,12 +91,15 @@ public class ApiClient
             }
             private void complete(Call finished, Result result)
             {
-                calls.remove(finished);
+                calls.remove(finished); kept.remove(finished);
                 if (!finished.isCanceled()) { clientThread.invoke(() -> callback.accept(result)); }
             }
         });
     }
-    public void cancelAll() { calls.forEach(Call::cancel); calls.clear(); }
+    /** A session change: cancels syncs and the rest, but not uploads already captured. */
+    public void cancelAll() { for (Call call : calls) { if (!kept.contains(call)) { call.cancel(); calls.remove(call); } } }
+    /** The plugin is turned off: everything stops. */
+    public void cancelEverything() { calls.forEach(Call::cancel); calls.clear(); kept.clear(); }
     public static final class Result
     {
         public final int status;
