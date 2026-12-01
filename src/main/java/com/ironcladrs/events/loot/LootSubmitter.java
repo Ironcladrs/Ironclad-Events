@@ -24,6 +24,8 @@ public class LootSubmitter
     @Inject private Screenshots screenshots;
     @Inject private ChatNotices notices;
     @Inject private com.ironcladrs.events.filters.RarityTable rarity;
+    static String filedItem(JsonObject filed, String first)
+    { String item = Json.text(filed, "item"); return item.isEmpty() ? first : item; }
     public void submit(JsonObject source, JsonArray items, Instant at)
     {
         LootPolicy policy = LootPolicy.of(config, sync.state());
@@ -60,8 +62,14 @@ public class LootSubmitter
             // The account the drop happened on, even if it has logged out since (2026-12-01).
             outbox.submit(who, feature, "/loot", payload, image, result -> {
                 if (!result.success() || Json.flag(result.data, "duplicate")) { return; }
-                String item = Json.text(items.get(0).getAsJsonObject(), "name");
-                for (JsonElement filed : Json.array(result.data, "filed")) { if (filed.isJsonObject()) { notices.filed(item, Json.text(filed.getAsJsonObject(), "label"), Json.text(filed.getAsJsonObject(), "kind") + ":" + Json.text(filed.getAsJsonObject(), "id")); } }
+                String first = Json.text(items.get(0).getAsJsonObject(), "name");
+                for (JsonElement value : Json.array(result.data, "filed"))
+                {
+                    if (!value.isJsonObject()) { continue; } JsonObject filed = value.getAsJsonObject();
+                    // The item the site filed, not the drop's first one (2026-12-01: "filed Big bones for
+                    // Immaculate Mole Skin"). An older site that doesn't say keeps the first item.
+                    notices.filed(filedItem(filed, first), Json.text(filed, "label"), Json.text(filed, "kind") + ":" + Json.text(filed, "id"));
+                }
             });
         };
         // Event drops always carry proof; other drops only from the screenshot minimum up.
