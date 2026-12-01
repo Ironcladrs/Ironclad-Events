@@ -12,7 +12,10 @@ import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
-/** Memory-only queue, confined to the client thread. Entries never cross identity generations. */
+/**
+ * Memory-only queue, confined to the client thread. Each entry is sent with the account it was captured on,
+ * so a logout or a new session never empties it or sends an upload as another account (2026-12-01).
+ */
 @Singleton
 public class Outbox
 {
@@ -27,43 +30,45 @@ public class Outbox
     @Inject private ErrorReports errors;
     @Inject private com.ironcladrs.events.sync.SyncService sync;
     private final Deque<Entry> entries = new ArrayDeque<>();
-    private long generation = -1;
     private Instant nextAttempt = Instant.EPOCH;
     private boolean busy, outage;
     private Consumer<String> status = ignored -> {};
 
     public void listen(Consumer<String> listener) { status = listener; }
     public int size() { return entries.size(); }
-    public void clear() { entries.clear(); busy = false; outage = false; generation = guard.generation(); nextAttempt = Instant.EPOCH; }
+    /** Only when the plugin is turned off: everything in flight is cancelled too. */
+    public void clear() { entries.clear(); busy = false; outage = false; nextAttempt = Instant.EPOCH; }
     public boolean submit(String feature, String path, JsonObject data, byte[] screenshot, Consumer<ApiClient.Result> callback)
+    { return submit(guard.identity(), feature, path, data, screenshot, callback); }
+    /** For an upload captured on {@code who}, which may have logged out since (a drop, then a logout). */
+    public boolean submit(PlayerGuard.Identity who, String feature, String path, JsonObject data, byte[] screenshot, Consumer<ApiClient.Result> callback)
     {
-        if (!consent.allows(feature)) { status.accept("Enable this upload in settings first, and check the connection."); return false; }
-        if (generation != guard.generation()) { clear(); }
+        if (!consent.allowsFor(feature, who)) { status.accept("Enable this upload in settings first, and check the connection."); return false; }
         if (entries.size() >= CAPACITY) { status.accept("Upload queue full. Please use the site for this submission."); return false; }
         // Precheck pictures are the proof itself, so they are always kept.
         if (screenshot != null && !"prechecks".equals(feature) && heldImageBytes() + screenshot.length > IMAGE_BUDGET) { screenshot = null; }
         JsonObject payload = data.deepCopy();
         if (!payload.has("idempotencyKey")) { payload.addProperty("idempotencyKey", UUID.randomUUID().toString()); }
-        entries.add(new Entry(feature, path, payload, screenshot, Instant.now(), callback));
+        entries.add(new Entry(who, feature, path, payload, screenshot, Instant.now(), callback));
         pump(Instant.now()); return true;
     }
     public void pump(Instant now)
     {
-        if (generation != guard.generation()) { clear(); }
         if (busy || entries.isEmpty() || now.isBefore(nextAttempt)) { return; }
         Entry entry = entries.peek();
-        if (!consent.allows(entry.feature) || now.isAfter(entry.created.plusSeconds(900)))
+        if (!consent.allowsFor(entry.feature, entry.who) || now.isAfter(entry.created.plusSeconds(900)))
         { discard(entry, "An unsent upload was discarded after consent changed or it expired."); return; }
         if (now.isBefore(entry.due)) { return; }
         if (entry.attempts >= 3 && (sync.state().syncedAt == null || sync.state().syncedAt.isBefore(entry.due))) { return; }
-        busy = true; long expected = generation;
+        busy = true;
         // Each feature has its own screenshot switch, re-read at send time; precheck pictures are always asked for.
         boolean pictures = "deaths".equals(entry.feature) ? config.deathScreenshots() : "pbs".equals(entry.feature) ? config.pbScreenshots()
             : "loot".equals(entry.feature) || "pkLoot".equals(entry.feature) ? config.screenshots() : "prechecks".equals(entry.feature);
         byte[] image = pictures ? entry.image : null;
         if ("/precheck".equals(entry.path) && image == null) { busy = false; discard(entry, "A precheck without its picture was not sent."); return; }
-        api.request(guard.identity(), "POST", entry.path, entry.payload, image, null, result -> {
-            if (expected != guard.generation()) { return; } busy = false;
+        // Kept through a session change (ApiClient.cancelAll leaves uploads alone), so its answer always arrives.
+        api.request(entry.who, "POST", entry.path, entry.payload, image, null, true, result -> {
+            if (!entries.contains(entry)) { return; } busy = false;
             if (result.success())
             {
                 entries.remove(entry); entry.callback.accept(result);
@@ -108,10 +113,10 @@ public class Outbox
     public static int delay(int attempt) { return attempt <= 1 ? 5 : attempt == 2 ? 15 : 60; }
     private static final class Entry
     {
-        final String feature, path; final JsonObject payload; final byte[] image;
+        final PlayerGuard.Identity who; final String feature, path; final JsonObject payload; final byte[] image;
         final Instant created; final Consumer<ApiClient.Result> callback;
         Instant due = Instant.EPOCH; int attempts;
-        Entry(String feature, String path, JsonObject payload, byte[] image, Instant created, Consumer<ApiClient.Result> callback)
-        { this.feature = feature; this.path = path; this.payload = payload; this.image = image; this.created = created; this.callback = callback; }
+        Entry(PlayerGuard.Identity who, String feature, String path, JsonObject payload, byte[] image, Instant created, Consumer<ApiClient.Result> callback)
+        { this.who = who; this.feature = feature; this.path = path; this.payload = payload; this.image = image; this.created = created; this.callback = callback; }
     }
 }

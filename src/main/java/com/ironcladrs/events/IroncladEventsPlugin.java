@@ -132,7 +132,8 @@ public class IroncladEventsPlugin extends Plugin
     private void resetSession()
     {
         activeGeneration = guard.generation();
-        api.cancelAll(); outbox.clear(); bank.reset(); xp.reset(); kc.reset(); progress.reset(); errors.reset();
+        // Uploads already captured finish under their own account (2026-12-01); everything else starts over.
+        api.cancelAll(); bank.reset(); xp.reset(); kc.reset(); progress.reset(); errors.reset();
         collection.reset(); newItems.reset(); account.reset(); pbs.reset(); chat.reset(); deaths.reset(); activity.reset(); screenshots.reset(); sync.reset();
     }
     private void publish(SessionState state)
@@ -148,7 +149,7 @@ public class IroncladEventsPlugin extends Plugin
         linker.cancel(); linker.listen(ignored -> {});
         subscriptions.forEach(eventBus::unregister); subscriptions.clear(); work.stop(); com.ironcladrs.events.filters.Rules.clear();
         clientThread.invoke(() -> {
-            api.cancelAll(); resetSession();
+            api.cancelEverything(); outbox.clear(); screenshots.shutdown(); resetSession();
             if (old != null) { api.request(old, "DELETE", "/session", null, null, null, ignored -> {}); }
         });
         SwingUtilities.invokeLater(() -> {

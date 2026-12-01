@@ -188,7 +188,7 @@ public class HubRulesTest
             checked++;
         }
         assertTrue("found the outbox removals", checked >= 3);
-        assertEquals("entries are only cleared on an identity change", 1, count(outbox, "entries.clear()"));
+        assertEquals("entries are only cleared when the plugin is turned off (a logout keeps them, 2026-12-01)", 1, count(outbox, "entries.clear()"));
     }
 
     // ── What we tell members and reviewers matches the code ──────────────────

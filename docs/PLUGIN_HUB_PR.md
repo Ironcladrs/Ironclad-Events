@@ -20,7 +20,36 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
-## 1.1.1 update PR (draft)
+## 1.1.2 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.2`
+
+**Entry file change:** only `commit=`, to the commit that holds 1.1.2. `warning=` and `authors=cjlund9` are
+unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.2: two fixes (`docs/audits/2026-12-01.md`). No new dependencies, URLs, menu actions,
+> client scripts, settings or uploads.
+>
+> - **A teleport, world hop or short disconnect no longer resets the plugin's session.** The game is
+>   briefly in its loading state during a teleport, and the plugin read that as a logout: it cancelled
+>   uploads in flight and emptied its upload queue, so a drop followed by a quick teleport could lose
+>   its upload, and the side panel and event codeword blanked for a moment. Loading, hopping and a
+>   lost connection now keep the session; logging out, or changing account, key or world type, still
+>   resets it.
+> - **A logout no longer loses an upload.** A logout still starts a new session, but uploads already
+>   captured (a drop, PB or death and its screenshot) now finish, each sent as the account it was
+>   captured on, instead of being cancelled or thrown away. After a logout an upload still needs
+>   Connect, the same plugin key and the member's own switch for it; turning the plugin off still
+>   stops everything.
+>
+> The teleport reset was found from the owner's screen recording; both fixes are covered by new unit tests.
+> `./gradlew build`: 126 tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
+## 1.1.1 update PR (merged 2026-12-01, runelite/plugin-hub#21636)
 
 **Title:** `Update Ironclad Events to 1.1.1`
 

@@ -58,9 +58,14 @@ public class Screenshots
         if (!capture.done.compareAndSet(false, true)) { return; }
         if (capture.timeout != null) { capture.timeout.cancel(false); }
         captures.remove(capture); pending = Math.max(0, pending - 1);
-        if (capture.generation == guard.generation()) { capture.callback.accept(bytes); }
+        // Delivered even after a logout (the drop it belongs to still goes); a frame after the session
+        // changed is never taken, so that capture comes back without a picture.
+        capture.callback.accept(bytes);
     }
-    public void reset()
+    /** A session change: captures under way finish by themselves (frame or 5 s timeout). */
+    public void reset() {}
+    /** The plugin is turned off: nothing is delivered. */
+    public void shutdown()
     {
         for (Capture capture : captures)
         { capture.done.set(true); if (capture.timeout != null) { capture.timeout.cancel(false); } }

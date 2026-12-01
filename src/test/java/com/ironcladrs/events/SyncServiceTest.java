@@ -67,4 +67,18 @@ public class SyncServiceTest
         assertTrue(sync.state().feature("loot"));
     }
 
+    // 2026-12-01: "the event password flashes with every plugin sync". The codeword at every step of the cycle.
+    @Test public void theCodewordStaysThroughEverySync()
+    {
+        List<String> seen = new ArrayList<>(); sync.listen(state -> seen.add(String.valueOf(com.ironcladrs.events.ui.CodewordOverlayProbe.word(state))));
+        sync.tick(Instant.now());
+        callback.accept(new ApiClient.Result(200, Json.obj("minVersion", "1.0.0"), "", true));
+        JsonArray events = new JsonArray(); events.add(Json.obj("id", 91, "state", "live", "codeword", "Pumpkin"));
+        callback.accept(new ApiClient.Result(200, Json.obj("cursor", "n:1", "events", events), "etag", true));
+        sync.tick(Instant.now().plusSeconds(601)); callback.accept(new ApiClient.Result(304, new JsonObject(), "", true));
+        sync.tick(Instant.now().plusSeconds(1300)); callback.accept(new ApiClient.Result(200, Json.obj("cursor", "n:2", "events", events), "etag2", true));
+        sync.tick(Instant.now().plusSeconds(2000)); callback.accept(new ApiClient.Result(503, new JsonObject(), "", true));
+        int first = seen.indexOf("Pumpkin"); assertTrue(first > 0);
+        for (String word : seen.subList(first, seen.size())) { assertEquals("never blank between syncs, even a failed one", "Pumpkin", word); }
+    }
 }

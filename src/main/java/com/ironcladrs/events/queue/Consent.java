@@ -16,11 +16,30 @@ public class Consent
     @Inject private PlayerGuard guard;
     @Inject private IroncladEventsConfig config;
     @Inject private SyncService sync;
+    /**
+     * For an upload captured on {@code who}. The account still logged in: {@link #allows}. One that has
+     * since logged out (2026-12-01: a drop followed by a logout was lost): Connect still on, the same
+     * plugin key, and the member's own switch for it, since the live session is gone. The site still
+     * checks the account and its feature flags.
+     */
+    public boolean allowsFor(String feature, PlayerGuard.Identity who)
+    {
+        if (who == null) { return false; }
+        if (who.equals(guard.identity())) { return allows(feature); }
+        if (!config.connect() || !who.key().equals(config.apiKey())) { return false; }
+        if (!com.ironcladrs.events.filters.Filters.of(config, sync.state()).accountAllowed(who.rsn)) { return false; }
+        return memberSwitch(feature);
+    }
     public boolean allows(String feature)
     {
         String server = feature.equals("combatTasks") || feature.equals("diaries") ? "milestones" : feature.equals("pkLoot") ? "loot" : feature;
         if (!config.connect() || guard.identity() == null || !sync.current() || !sync.state().feature(server)) { return false; }
         if (!com.ironcladrs.events.filters.Filters.of(config, sync.state()).accountAllowed(guard.identity().rsn)) { return false; }
+        return memberSwitch(feature);
+    }
+    /** The member's own switch for an upload (the clan preset never turns one on). */
+    private boolean memberSwitch(String feature)
+    {
         switch (feature)
         {
             case "loot": return config.autoDrops() || config.wallOfFameDrops();

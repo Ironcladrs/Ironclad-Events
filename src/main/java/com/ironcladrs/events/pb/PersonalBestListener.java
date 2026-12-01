@@ -61,10 +61,9 @@ public class PersonalBestListener
         String unique = count.name + ":" + count.count + ":" + Json.number(payload, "timeMs", 0);
         if (!sent.add(unique)) { return; }
         if (sent.size() > 100) { sent.clear(); sent.add(unique); }
-        long generation = guard.generation();
+        PlayerGuard.Identity who = guard.identity();
         Consumer<byte[]> send = image -> {
-            if (generation == guard.generation() && consent.allows("pbs"))
-            { outbox.submit("pbs", "/pb", payload, image, result -> { if (result.success() && result.status != 409 && !Json.flag(result.data, "duplicate")) { notices.pb(count.name, format(Json.number(payload, "timeMs", 0))); } }); }
+            { outbox.submit(who, "pbs", "/pb", payload, image, result -> { if (result.success() && result.status != 409 && !Json.flag(result.data, "duplicate")) { notices.pb(count.name, format(Json.number(payload, "timeMs", 0))); } }); }
         };
         if (config.pbScreenshots()) { screenshots.capture(send); } else { send.accept(null); }
     }
