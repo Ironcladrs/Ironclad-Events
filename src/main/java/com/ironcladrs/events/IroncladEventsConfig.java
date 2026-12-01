@@ -123,7 +123,7 @@ public interface IroncladEventsConfig extends Config
     default boolean wallOfFameDrops() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = dropsSection, keyName = "screenshots", name = "Screenshots on drops", position = 2,
-        description = "Add a screenshot of your whole game window, chat included, to each drop sent above: proof on your team's review card in Discord (your team and staff see it), and shown with your drop on the Wall of Fame in the clan Discord, as Dink does.")
+        description = "Add a screenshot of your whole game window, chat included, to each drop sent above: during an event, everyone in it sees it with your drop (your team's review card and the event drop feed), and drops on the Wall of Fame show it in the clan Discord, as Dink does.")
     default boolean screenshots() { return false; }
 
     @Range(min = 0)
