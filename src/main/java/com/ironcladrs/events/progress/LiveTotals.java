@@ -1,7 +1,6 @@
 package com.ironcladrs.events.progress;
 
 import com.ironcladrs.events.api.dto.Json;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Inject;
@@ -22,10 +21,13 @@ public class LiveTotals
     @Inject private Client client;
     @Inject private KillCountCollector kc;
 
-    /** Every skill's XP and every kill count seen this session; empty when not logged in. */
+    /**
+     * Every skill's XP and every kill count seen this session; null while not logged in (a hop or a
+     * loading screen), so the panel keeps the last numbers instead of flashing back to the site's.
+     */
     public Map<String, Long> snapshot()
     {
-        if (client.getGameState() != GameState.LOGGED_IN) { return Collections.emptyMap(); }
+        if (client.getGameState() != GameState.LOGGED_IN) { return null; }
         Map<String, Long> out = new HashMap<>();
         for (Skill skill : Skill.values())
         {
