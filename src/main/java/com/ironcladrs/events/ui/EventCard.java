@@ -23,6 +23,10 @@ public final class EventCard extends JPanel
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE MMM d, HH:mm").withZone(ZoneId.systemDefault());
     private static final Color[] MEDALS = {new Color(230, 172, 30), new Color(190, 196, 204), new Color(196, 128, 72)};
 
+    private LiveProgress liveProgress;
+    /** Current XP and kill counts by metric; updates the Live progress numbers in place. */
+    public void live(java.util.Map<String, Long> totals) { if (liveProgress != null) { liveProgress.live(totals); } }
+
     public EventCard(JsonObject event, JsonArray claims, ItemManager items, IroncladPanel.Actions actions, PrecheckList prechecks, boolean captainAvailable, Set<String> closed)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(LEFT_ALIGNMENT);
@@ -179,18 +183,12 @@ public final class EventCard extends JPanel
             body.add(new TaskList(tasks, items));
         }
 
-        // ── Live progress (only when there is some) ──
+        // ── Live progress (only when there is some); counts live from the site's start (LiveProgress) ──
         JsonArray progressRows = Json.array(event, "progress");
         if (progressRows.size() > 0)
         {
-            JPanel progress = Ui.section(this, key + "progress", "Live progress", null, closed); int rows = 0;
-            for (JsonElement value : progressRows)
-            {
-                if (++rows > 100) { break; } if (!value.isJsonObject()) { continue; } JsonObject row = value.getAsJsonObject();
-                progress.add(Ui.row(Json.text(row, "label"), Json.text(row, "confirmedText"), false));
-                String provisional = Json.text(row, "provisionalText");
-                if (!provisional.isEmpty()) { progress.add(Ui.muted("+ " + provisional + " waiting for Wise Old Man", Ui.WIDTH)); }
-            }
+            JPanel progress = Ui.section(this, key + "progress", "Live progress", null, closed);
+            liveProgress = new LiveProgress(progress, progressRows);
         }
 
         // ── Links: two to a row ──

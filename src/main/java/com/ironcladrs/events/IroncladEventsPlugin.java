@@ -66,6 +66,9 @@ public class IroncladEventsPlugin extends Plugin
     @Inject private XpCollector xp;
     @Inject private KillCountCollector kc;
     @Inject private ProgressBatcher progress;
+    @Inject private LiveTotals liveTotals;
+    /** The totals last handed to the panel; only a change is sent to the Swing thread. */
+    private Map<String, Long> shownLive = Collections.emptyMap();
     @Inject private CollectionLogReader collection;
     @Inject private NewItemListener newItems;
     @Inject private AccountSnapshot account;
@@ -123,14 +126,23 @@ public class IroncladEventsPlugin extends Plugin
         guard.refresh();
         if (activeGeneration != guard.generation()) { resetSession(); }
         Instant now = Instant.now();
-        try { sync.tick(now); outbox.pump(now); progress.tick(now); account.tick(now); chat.tick(now); activity.tick(now); notices.tick(now); codeword.refresh(sync.state(), now); }
+        try { sync.tick(now); outbox.pump(now); progress.tick(now); account.tick(now); chat.tick(now); activity.tick(now); notices.tick(now); codeword.refresh(sync.state(), now); showLive(); }
         catch (RuntimeException ex) { log.debug("Ironclad Events pulse failed", ex); errors.exception("pulse", ex); }
         errors.tick(now);
         if (shownOutbox != outbox.size())
         { shownOutbox = outbox.size(); int count = shownOutbox; SwingUtilities.invokeLater(() -> { if (running && panel != null) { panel.unsent(count); } }); }
     }
+    /** The panel's Live progress counts from these; reading them is cheap, and only a change crosses threads. */
+    private void showLive()
+    {
+        Map<String, Long> totals = liveTotals.snapshot();
+        if (totals.equals(shownLive)) { return; }
+        shownLive = totals; Map<String, Long> copy = Collections.unmodifiableMap(new HashMap<>(totals));
+        SwingUtilities.invokeLater(() -> { if (running && panel != null) { panel.live(copy); } });
+    }
     private void resetSession()
     {
+        shownLive = Collections.emptyMap();
         activeGeneration = guard.generation();
         // Uploads already captured finish under their own account (2026-12-01); everything else starts over.
         api.cancelAll(); bank.reset(); xp.reset(); kc.reset(); progress.reset(); errors.reset();
