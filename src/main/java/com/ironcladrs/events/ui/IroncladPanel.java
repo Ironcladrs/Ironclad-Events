@@ -47,11 +47,14 @@ public final class IroncladPanel extends PluginPanel
     private final JLabel statusLabel = Ui.text("");
     private final Map<Long, PrecheckList> precheckViews = new HashMap<>();
     private final Map<Long, JsonArray> precheckSchemas = new HashMap<>();
+    /** The My team list per event, kept while the roster is unchanged so the search box keeps its text and focus. */
+    private final Map<Long, TeamList> teamViews = new HashMap<>();
+    private final Map<Long, JsonObject> teamSchemas = new HashMap<>();
     /** Sections the member folded shut; kept across syncs so a re-render never reopens them. */
     private final Set<String> closed = new HashSet<>();
     private final Icon logo = loadLogo();
     private AccountLinker.State link = AccountLinker.State.IDLE_STATE;
-    /** Which tab is open: the event, or the member's own claims. */
+    /** Which tab is open: the event, the member's team, or their own claims. */
     private String tab = "event";
     public IroncladPanel(IroncladEventsConfig config, ItemManager items, Actions actions)
     {
@@ -61,7 +64,7 @@ public final class IroncladPanel extends PluginPanel
         getScrollPane().getVerticalScrollBar().setUnitIncrement(16);
         timer = new javax.swing.Timer(1000, event -> { if (footer != null) { footer.update(); } }); timer.start();
     }
-    public void stop() { timer.stop(); closed.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); bankContent.removeAll(); content.removeAll(); }
+    public void stop() { timer.stop(); closed.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); teamViews.clear(); teamSchemas.clear(); bankContent.removeAll(); content.removeAll(); }
     public void update(SessionState state, int unsent, Actions actions)
     {
         if (this.state.feature("prechecks") != state.feature("prechecks") || this.state.feature("bankPrechecks") != state.feature("bankPrechecks"))
@@ -111,11 +114,11 @@ public final class IroncladPanel extends PluginPanel
         header.add(right, BorderLayout.EAST);
         return Ui.fit(header);
     }
-    /** Event | My claims, as one strip of buttons; the open tab is lighter and says so to screen readers. */
+    /** Event | My team | My claims, as one strip of buttons; the open tab is lighter and says so to screen readers. */
     private JPanel tabs()
     {
-        JPanel strip = new JPanel(new GridLayout(1, 2, 2, 0)); strip.setOpaque(false);
-        String[][] all = {{"event", "Event"}, {"me", "My claims"}};
+        String[][] all = {{"event", "Event"}, {"team", "My team"}, {"me", "My claims"}};
+        JPanel strip = new JPanel(new GridLayout(1, all.length, 2, 0)); strip.setOpaque(false);
         for (String[] t : all)
         {
             boolean open = t[0].equals(tab);
@@ -146,6 +149,7 @@ public final class IroncladPanel extends PluginPanel
         content.add(tabs()); Ui.gap(content, 6);
         if (!state.linked) { precheckViews.clear(); precheckSchemas.clear(); content.add(new SetupCard(config, state, link, actions)); }
         else if (tab.equals("me")) { renderMine(); }
+        else if (tab.equals("team")) { renderTeam(); }
         else { renderEvent(); }
         statusLabel.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + Ui.html(status) + "</body></html>"); content.add(statusLabel);
         footer = new StatusFooter(state, unsent, actions::sync); content.add(footer); content.revalidate(); content.repaint(); revalidate(); repaint();
@@ -155,6 +159,44 @@ public final class IroncladPanel extends PluginPanel
         if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
         JPanel claims = Ui.section(content, "claims:any", "My recent claims", null, closed); claims.add(new ClaimsList(Json.array(state.sync(), "claims"), -1, 25));
         Ui.gap(content, 6); content.add(new ClanSettingsCard(config, state, actions));
+    }
+    /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */
+    private JsonObject chooseEvent(JsonArray events)
+    {
+        java.util.List<JsonObject> choices = new ArrayList<>();
+        for (JsonElement value : events) { if (value.isJsonObject() && choices.size() < 30) { choices.add(value.getAsJsonObject()); } }
+        JsonObject chosen = choices.stream().filter(event -> Json.number(event, "id", -1) == selected).findFirst().orElse(choices.isEmpty() ? new JsonObject() : choices.get(0));
+        selected = Json.number(chosen, "id", -1);
+        if (choices.size() > 1)
+        {
+            JComboBox<String> select = new JComboBox<>(choices.stream().map(event -> Ui.plain(Json.text(event, "name"))).toArray(String[]::new));
+            select.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28)); select.setAlignmentX(Component.LEFT_ALIGNMENT); select.setSelectedIndex(choices.indexOf(chosen));
+            select.setToolTipText("Your events (" + choices.size() + ")"); select.getAccessibleContext().setAccessibleName("Choose an event");
+            select.addActionListener(event -> { selected = Json.number(choices.get(select.getSelectedIndex()), "id", -1); render(); }); content.add(select); Ui.gap(content, 6);
+        }
+        return chosen;
+    }
+    private void renderTeam()
+    {
+        if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
+        JsonArray events = state.events();
+        if (events.size() == 0)
+        {
+            JPanel empty = Ui.card(); content.add(empty);
+            empty.add(Ui.bold("No events right now", Ui.CARD_WIDTH));
+            empty.add(Ui.muted("Your team shows here once you're on the roster of a live or upcoming event.", Ui.CARD_WIDTH));
+            return;
+        }
+        JsonObject chosen = chooseEvent(events);
+        // Rebuilt only when the team or its links change; what was typed in the search box carries over.
+        JsonObject schema = new JsonObject(); schema.add("team", Json.object(chosen, "team")); schema.add("links", Json.array(chosen, "links"));
+        TeamList view = teamViews.get(selected);
+        if (view == null || !schema.equals(teamSchemas.get(selected)))
+        {
+            view = new TeamList(chosen, view == null ? "" : view.query(), closed);
+            teamViews.put(selected, view); teamSchemas.put(selected, schema);
+        }
+        content.add(view);
     }
     private void renderEvent()
     {
@@ -171,17 +213,7 @@ public final class IroncladPanel extends PluginPanel
         }
         else
         {
-            java.util.List<JsonObject> choices = new ArrayList<>();
-            for (JsonElement value : events) { if (value.isJsonObject() && choices.size() < 30) { choices.add(value.getAsJsonObject()); } }
-            JsonObject chosen = choices.stream().filter(event -> Json.number(event, "id", -1) == selected).findFirst().orElse(choices.isEmpty() ? new JsonObject() : choices.get(0));
-            selected = Json.number(chosen, "id", -1);
-            if (choices.size() > 1)
-            {
-                JComboBox<String> select = new JComboBox<>(choices.stream().map(event -> Ui.plain(Json.text(event, "name"))).toArray(String[]::new));
-                select.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28)); select.setAlignmentX(Component.LEFT_ALIGNMENT); select.setSelectedIndex(choices.indexOf(chosen));
-                select.setToolTipText("Your events (" + choices.size() + ")"); select.getAccessibleContext().setAccessibleName("Choose an event");
-                select.addActionListener(event -> { selected = Json.number(choices.get(select.getSelectedIndex()), "id", -1); render(); }); content.add(select); Ui.gap(content, 6);
-            }
+            JsonObject chosen = chooseEvent(events);
             JsonArray owed = Json.array(chosen, "prechecksOwed");
             PrecheckList.Bank bank = !state.feature("bankPrechecks") ? PrecheckList.Bank.OFF_ON_SITE : config.bankPrechecks() ? PrecheckList.Bank.READY : PrecheckList.Bank.SWITCH_OFF;
             // The view is rebuilt when the owed list or the bank switch changes.
