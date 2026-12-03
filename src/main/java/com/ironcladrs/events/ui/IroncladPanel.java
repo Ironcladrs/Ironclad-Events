@@ -49,6 +49,9 @@ public final class IroncladPanel extends PluginPanel
     private final Map<Long, JsonArray> precheckSchemas = new HashMap<>();
     /** The My team list per event, kept while the roster is unchanged so the search box keeps its text and focus. */
     private final Map<Long, TeamList> teamViews = new HashMap<>();
+    /** The event card on screen and the latest XP/kill counts, so live progress updates without a redraw. */
+    private EventCard shownCard;
+    private Map<String, Long> live = Collections.emptyMap();
     private final Map<Long, JsonObject> teamSchemas = new HashMap<>();
     /** Sections the member folded shut; kept across syncs so a re-render never reopens them. */
     private final Set<String> closed = new HashSet<>();
@@ -64,7 +67,7 @@ public final class IroncladPanel extends PluginPanel
         getScrollPane().getVerticalScrollBar().setUnitIncrement(16);
         timer = new javax.swing.Timer(1000, event -> { if (footer != null) { footer.update(); } }); timer.start();
     }
-    public void stop() { timer.stop(); closed.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); teamViews.clear(); teamSchemas.clear(); bankContent.removeAll(); content.removeAll(); }
+    public void stop() { timer.stop(); closed.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); teamViews.clear(); teamSchemas.clear(); shownCard = null; live = Collections.emptyMap(); bankContent.removeAll(); content.removeAll(); }
     public void update(SessionState state, int unsent, Actions actions)
     {
         if (this.state.feature("prechecks") != state.feature("prechecks") || this.state.feature("bankPrechecks") != state.feature("bankPrechecks"))
@@ -134,9 +137,11 @@ public final class IroncladPanel extends PluginPanel
     }
     /** For the development preview only: open a tab before drawing. */
     public void showTab(String name) { tab = name; render(); }
+    /** Current XP and kill counts by metric (from the client thread, once a second when they change). */
+    public void live(Map<String, Long> totals) { live = totals; if (shownCard != null) { shownCard.live(totals); } }
     public void render()
     {
-        content.removeAll(); content.add(header()); Ui.gap(content, 8);
+        shownCard = null; content.removeAll(); content.add(header()); Ui.gap(content, 8);
         // Clan defaults one press away at the top while they aren't fully on (user, 2026-11-27: "a more prominent button").
         if (state.linked && ClanSettingsCard.offered(config, state))
         {
@@ -220,7 +225,8 @@ public final class IroncladPanel extends PluginPanel
             JsonArray schema = owed.deepCopy(); schema.add(bank.name());
             if (!schema.equals(precheckSchemas.get(selected)))
             { precheckSchemas.put(selected, schema); precheckViews.put(selected, new PrecheckList(selected, owed, actions, state.feature("prechecks"), bank)); }
-            content.add(new EventCard(chosen, Json.array(state.sync(), "claims"), items, actions, precheckViews.get(selected), state.feature("captain"), closed));
+            shownCard = new EventCard(chosen, Json.array(state.sync(), "claims"), items, actions, precheckViews.get(selected), state.feature("captain"), closed);
+            shownCard.live(live); content.add(shownCard);
         }
     }
 }

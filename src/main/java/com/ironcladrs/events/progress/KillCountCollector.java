@@ -40,6 +40,8 @@ public class KillCountCollector
     }
     public Count latest(int tick) { return latest != null && Math.abs(tick - latest.tick) <= 1 ? latest : null; }
     public Count get(String name) { return counts.get(key(name)); }
+    /** Every count seen this session (for the panel's live progress). */
+    public Collection<Count> all() { return new ArrayList<>(counts.values()); }
     public static String key(String name)
     {
         String normalized = Json.norm(name).replace(":", "").replace(" mode", "");
