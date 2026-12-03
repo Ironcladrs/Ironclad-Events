@@ -1,6 +1,6 @@
 # Ironclad Events
 
-RuneLite side panel for your Ironclad clan events on [ironcladrs.com](https://ironcladrs.com): team, standings, captain priorities, tasks, prechecks and claim status, with optional uploads of your own progress.
+RuneLite side panel for your Ironclad clan events on [ironcladrs.com](https://ironcladrs.com): team and teammates, standings, captain priorities, tasks, prechecks and claim status, with optional uploads of your own progress.
 
 Available on the RuneLite Plugin Hub as **Ironclad Events**. All upload switches start off. Server features also start off. Dink and ordinary picture submissions remain supported; no event requires this plugin.
 
@@ -22,7 +22,7 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Wall of Fame drops | Send other drops worth at least the Wall of Fame minimum so they are posted on the clan's Wall of Fame. Off: event drops still file, but are never posted to the wall by this plugin. |
 | Screenshots on drops | Add a screenshot of your whole game window, chat included, to each drop sent above. During an event, everyone in it sees it with your drop (your team's review card and the event drop feed, in Discord and on the website), and drops posted to the Wall of Fame show it in the clan Discord, as Dink does. |
 | Bank prechecks | When an event precheck asks how many of an item you own, open your bank and the side panel shows the exact counts it will send. Nothing is sent until you press Send, unless you chose Send automatically for that event: then later bank changes for that event send on their own. Only the asked items are counted, from bank, inventory and equipment. |
-| Live event progress | During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man. |
+| Live event progress | During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man. The panel counts your gain as you play from your own client's XP and kill counts; that display sends nothing. |
 | Collection log | Send which collection log slots you have and how many, when you open your log and when you get a new slot. Used by Collection Log Hunt, collection prechecks and your site profile. Open your log once so it can be read. |
 | Combat achievements | Send your combat achievement tier totals and the IDs of tasks you have completed, when they change. Used for your profile and events that ask for CA tiers. |
 | Quests and diaries | Send each quest's state (not started, started, finished) and which achievement diary tiers you have done. Quests are read when you log in and when you finish one. Used to check event requirements. |
@@ -47,6 +47,8 @@ Connect and all twenty upload settings are off by default and carry RuneLite’s
 Never sent: position, region, world number, combat state, other players’ gear or locations, bank contents beyond asked counts, inventory contents, GE offers, wealth, friends, or other chat. No character model or appearance upload. Own deaths and their screenshots have separate opt-in controls; they work independently of automatic drops.
 
 Chat notices, desktop notices and the side panel are local settings and default on; they send no data.
+
+The panel's **My team** tab lists your own team in an event, captains first, as the site's My Team page does, with a search box for big teams. Your captain and co-captain also see each member's approved claims in that event. It is read from ironcladrs.com when the panel syncs; nothing is sent for it, and no other team is shown.
 
 ## Event codeword
 
@@ -73,7 +75,7 @@ Use **Java 11**:
 
 For a Jagex account follow [RuneLite’s login guide](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts). Only the owner tests in game; agents must not play or automate it. Follow [the manual test guide](docs/MANUAL_TESTS.md) before a Hub submission.
 
-Main code uses RuneLite-provided dependencies only, injected OkHttp/Gson, asynchronous HTTPS, memory-only uploads and screenshots, one managed worker, one panel and no overlays or added game menu entries. The one sensitive `menuAction` is the documented collection-log search toggle. See [review notes](docs/PLUGIN_HUB_PR.md), [implementation status](IMPLEMENTATION.md), [wire contract](docs/API_CONTRACT.md), [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Main code uses RuneLite-provided dependencies only, injected OkHttp/Gson, asynchronous HTTPS, memory-only uploads and screenshots, one managed worker, one panel, one overlay (the event codeword) and no added game menu entries. The one sensitive `menuAction` is the documented collection-log search toggle. See [review notes](docs/PLUGIN_HUB_PR.md), [implementation status](IMPLEMENTATION.md), [wire contract](docs/API_CONTRACT.md), [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 The owner skipped the Discord `#development` preflight on 2026-11-17. Current Hub guidance was read that day; it must be read again before submission. Reference plugin approval does not approve this plugin.
 

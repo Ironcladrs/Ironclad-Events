@@ -20,7 +20,35 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
-## 1.1.2 update PR (draft)
+## 1.1.3 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.3`
+
+**Entry file change:** only `commit=`, to the commit that holds 1.1.3. `warning=` and `authors=cjlund9` are
+unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.3 (`docs/audits/2026-12-02.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **My team tab.** The side panel gets a third tab listing the member's own team in a clan event, captains
+>   first, with a search box and a section that folds shut (teams run to 50 and more). It is read from
+>   ironcladrs.com with the existing sync and shows what the site's My Team page already shows; nothing is
+>   sent for it and no other team is shown. The team's captain and co-captain also see each member's approved
+>   claims in that event; the site sends those numbers only to them.
+> - **Live progress moves as you play.** The panel's Live progress box showed only what the site last heard,
+>   so it moved in steps every few minutes. It now counts the gain from the event's starting total (sent by
+>   the site) using the client's own XP and kill-count messages. This is display only: uploads are unchanged
+>   and still go only while the member's Live event progress switch is on.
+> - **Wording.** The drop screenshot setting and README say that event drop pictures are seen by everyone in
+>   the event. The README now also lists the event codeword overlay, which shipped in 1.1.1.
+>
+> `./gradlew build`: 138 tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
+## 1.1.2 update PR (merged 2026-12-01, runelite/plugin-hub#21652)
 
 **Title:** `Update Ironclad Events to 1.1.2`
 

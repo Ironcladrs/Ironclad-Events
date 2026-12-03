@@ -136,13 +136,15 @@ public class IroncladEventsPlugin extends Plugin
     private void showLive()
     {
         Map<String, Long> totals = liveTotals.snapshot();
-        if (totals.equals(shownLive)) { return; }
+        if (totals == null || totals.equals(shownLive)) { return; }
         shownLive = totals; Map<String, Long> copy = Collections.unmodifiableMap(new HashMap<>(totals));
         SwingUtilities.invokeLater(() -> { if (running && panel != null) { panel.live(copy); } });
     }
     private void resetSession()
     {
+        // Another account's totals must not show against this one's starting points.
         shownLive = Collections.emptyMap();
+        SwingUtilities.invokeLater(() -> { if (running && panel != null) { panel.live(Collections.emptyMap()); } });
         activeGeneration = guard.generation();
         // Uploads already captured finish under their own account (2026-12-01); everything else starts over.
         api.cancelAll(); bank.reset(); xp.reset(); kc.reset(); progress.reset(); errors.reset();
