@@ -75,6 +75,7 @@ Everything below is additive; 1.1.0 sends none of it and the server accepts both
 - **`POST /diagnostics`** (feature `diagnostics`, member switch `sendErrorReports`, off by default): `{reports:[…], runeliteVersion, gameState}`. A report has `kind` (`upload_retrying`, `upload_failed`, `upload_discarded`, `sync_failed`, `plugin_error`), `route`, `status`, `errorCode`, `message` (the site's own message), counts, timings, `siteIncident` and, for plugin errors, the exception class and the plugin's own stack frames. Never the upload's contents or an exception's message. At most 20 rows every 5 minutes; filed as `PLG-` incidents.
 - **`POST /progress`** sent within five minutes of the last now answers 200 `{accepted:0, skipped:"too_soon", retryAfterSec}` instead of 429.
 - **5xx answers** carry `incidentId`.
+- **`/sync.events[].team.members`, `.size`, `.leads`**: your own team's roster for the My team tab, captain and co-captain first, then by name (`rsn`, `role` `captain`/`co-captain`/null, `you`). At most 300 are listed; `size` is the full count. `approved` (approved claims in the event) is on each member only when `leads` is true: the viewer is the team's captain or co-captain. Never another team's roster. Plugins before 1.1.3 ignore these fields.
 - **`/sync.events[].codeword`**: the event password, only once prechecks are open (the team reveal or the start, when Discord posts it), for the on-screen codeword. Display only.
 
 The wall posts built from these follow Dink's cards (`claddyevents/services/wallCards.js`).
