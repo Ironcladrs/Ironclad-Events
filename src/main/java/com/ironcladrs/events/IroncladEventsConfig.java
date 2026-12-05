@@ -159,7 +159,7 @@ public interface IroncladEventsConfig extends Config
 
     // Personal, never set by the clan's filters: what a member's PMs say is theirs (user, 2026-12-05).
     @ConfigItem(section = dropsSection, keyName = "hidePrivateMessages", name = "Hide PMs in screenshots", position = 9,
-        description = "Hide split private messages from every screenshot this plugin takes (drops, personal bests, deaths, prechecks). The chat box stays, so staff can still see the drop line. Needs Split friends private chat on in the game settings; otherwise private messages show in the chat box. They may flicker for a moment as the picture is taken.")
+        description = "Hide split private messages from every screenshot this plugin takes (drops, personal bests, deaths, prechecks). The chat box stays, so staff can still see the drop line. Needs Split friends private chat on in the game settings; otherwise private messages show in the chat box.")
     default boolean hidePrivateMessages() { return true; }
 
     @Range(min = 0)
@@ -222,11 +222,11 @@ public interface IroncladEventsConfig extends Config
 
     // ── 6. Personal bests ────────────────────────────────────────────────────
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = pbSection, keyName = "autoPbs", name = "Submit personal bests", position = 0,
-        description = "When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder. Staff approve it before it shows.")
+        description = "When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder, where it shows straight away.")
     default boolean autoPbs() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = pbSection, keyName = "pbScreenshots", name = "Screenshots on PBs", position = 1,
-        description = "Add a screenshot of your whole game window, chat included, to each personal best sent, as proof for staff.")
+        description = "Add a screenshot of your whole game window, chat included, to each personal best sent, as proof. It shows with your time on the public PB ladder.")
     default boolean pbScreenshots() { return false; }
 
     // ── 7. Clan chat ─────────────────────────────────────────────────────────

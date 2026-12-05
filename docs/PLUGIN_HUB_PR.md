@@ -20,6 +20,27 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.5 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.5`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.5 (`docs/audits/2026-12-05b.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **ToA personal bests.** The game posts the last room's time before the raid's, and the plugin kept the
+>   first, so a room's record could be sent as the raid's. It now keeps the last time line before the kill
+>   count, as Dink does, and sends it only if the game calls it a new personal best.
+> - **Disclosure.** The clan site now puts personal bests the plugin sends (time, gear, screenshot) on its
+>   public PB ladder straight away instead of after a staff review; the settings and README say so.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
 ## 1.1.4 update PR (draft)
 
 **Title:** `Update Ironclad Events to 1.1.4`
