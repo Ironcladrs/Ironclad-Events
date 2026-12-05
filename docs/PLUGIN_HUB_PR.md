@@ -36,7 +36,11 @@ unchanged: nothing new is sent.
 >   frame a screenshot uses and shows it again right after, as Dink's "Hide Split PMs" does. It only shows the
 >   box again if it hid it, so nothing the game hid is revealed. The chat box stays in the picture.
 >
-> `./gradlew build`: tests, including the Hub rules test, pass.
+> - **Fewer false "couldn't reach the site" lines.** Uploads wait up to 30 seconds for ironcladrs.com (it was
+>   OkHttp's default 10, which a drop with a screenshot can exceed), and the site's "still filing this" answer
+>   is no longer reported as an outage.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
 >
 > Generated-by: Claude Code
 

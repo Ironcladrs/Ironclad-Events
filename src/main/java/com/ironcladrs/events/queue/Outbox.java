@@ -75,6 +75,13 @@ public class Outbox
                 if (entries.isEmpty()) { outage = false; }
                 status.accept(result.status == 409 ? "Already received by the site." : "Received by the site.");
             }
+            else if (result.inProgress() && !snapshot(entry.feature))
+            {
+                // The site has this upload and is still filing it (a screenshot drop can take a while): not an
+                // outage, so no chat line and no error report; ask again when the site says (user, 2026-11-30).
+                entry.attempts++; entry.due = Instant.now().plusSeconds(result.retryAfter()); nextAttempt = entry.due;
+                status.accept("The site is still filing this; checking again shortly.");
+            }
             else if (result.retryable() && !snapshot(entry.feature))
             {
                 entry.attempts++; entry.due = Instant.now().plusSeconds(Math.max(delay(entry.attempts), result.status == 429 ? result.retryAfter() : 0));

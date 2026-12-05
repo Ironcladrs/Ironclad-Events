@@ -86,6 +86,16 @@ public class OutboxTest
         verify(notices, never()).queued(anyInt()); assertEquals(1, outbox.size());
         verify(errors).upload(eq("upload_retrying"), eq("loot"), eq("/loot"), any(), eq(1), any(), eq(1));
     }
+    // 2026-11-30: a screenshot drop the site was still filing showed "couldn't reach the site".
+    @Test public void stillFilingIsNotAnOutage() throws Exception
+    {
+        ChatNotices notices = mock(ChatNotices.class); com.ironcladrs.events.notice.ErrorReports errors = mock(com.ironcladrs.events.notice.ErrorReports.class);
+        TestSupport.inject(outbox, "notices", notices); TestSupport.inject(outbox, "errors", errors);
+        outbox.submit("loot", "/loot", new JsonObject(), null, ignored -> {});
+        JsonObject filing = Json.obj("error", "in_progress"); filing.addProperty("retryAfterSec", 5);
+        callback.accept(new ApiClient.Result(503, filing, "", true));
+        verify(notices, never()).queued(anyInt()); verifyNoInteractions(errors); assertEquals(1, outbox.size());
+    }
     @Test public void anOutageIsToldOnceUntilTheQueueEmpties() throws Exception
     {
         ChatNotices notices = mock(ChatNotices.class); TestSupport.inject(outbox, "notices", notices);
