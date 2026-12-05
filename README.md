@@ -27,8 +27,8 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 | Combat achievements | Send your combat achievement tier totals and the IDs of tasks you have completed, when they change. Used for your profile and events that ask for CA tiers. |
 | Quests and diaries | Send each quest's state (not started, started, finished) and which achievement diary tiers you have done. Quests are read when you log in and when you finish one. Used to check event requirements. |
 | Levels and account type | Send your skill levels and whether you are an ironman, hardcore or group ironman. Used for your profile and event requirements. |
-| Submit personal bests | When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder. Staff approve it before it shows. |
-| Screenshots on PBs | Add a screenshot of your whole game window, chat included, to each personal best sent, as proof for staff. |
+| Submit personal bests | When the game says you set a new personal best, send the time, team size, worn gear and combat levels to the clan PB ladder, where it shows straight away. |
+| Screenshots on PBs | Add a screenshot of your whole game window, chat included, to each personal best sent, as proof. It shows with your time on the public PB ladder. |
 | Relay clan chat | Copy the Ironclad clan channel to the clan's Discord, as Clan Chat Webhooks does: members' messages (sender, rank, account type, text and time). The clan's system broadcasts (drops, levels, pets, joins) are added only if you turn on Include clan broadcasts, which starts off. Guest, friends, public and private chat are never sent. |
 | Announce my deaths | Post your own deaths to the clan's Wall of Shame in Discord, as Dink does: the gp you lost, the monster that killed you, and whether it was another player. A player who kills you is never named. No location or item list is sent. |
 | Screenshots on deaths | Also post a screenshot of your game window, chat included, with each death. Anyone in the clan Discord channel can see it. |
@@ -42,7 +42,7 @@ The key is a credential. Never put it in a screenshot, URL, issue, chat or log. 
 
 Connect and all twenty upload settings are off by default and carry RuneLite’s full third-party-server warning. After linking, the panel's **Use clan defaults** button turns on the uploads the clan recommends in one press, after one confirmation that names each one and repeats the warning. Picture prechecks are explicit **Capture → preview → Send** actions; they do not depend on the automatic-screenshot switch. Bank rules may approve exact matches automatically; mismatches go to staff. A staff-selected collection-log precheck can use a fresh synced snapshot as evidence for review.
 
-**Screenshots include chat.** Event drop pictures are seen by everyone in that event; other event evidence is for the member and reviewing staff. Approved PB records, gear and proof can appear on the public ladder; profile visibility controls the member profile. Review your window before capturing a picture.
+**Screenshots include chat.** Event drop pictures are seen by everyone in that event; other event evidence is for the member and reviewing staff. Personal bests the plugin sends, with their gear and screenshot, appear on the public PB ladder straight away; profile visibility controls the member profile. Review your window before capturing a picture.
 
 **Private messages stay private.** **Hide PMs in screenshots** (on by default) hides split private messages for the moment each screenshot is taken; the chat box stays so staff can see the drop line. It needs the game's *Split friends private chat* setting; with that off, private messages show in the chat box. The setting is personal: clan filters never change it.
 
