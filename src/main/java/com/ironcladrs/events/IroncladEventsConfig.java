@@ -157,6 +157,11 @@ public interface IroncladEventsConfig extends Config
         description = "Shrink every screenshot this plugin sends (drops, personal bests, deaths) to this percentage of your game window. Smaller uploads faster.")
     default int screenshotScale() { return 100; }
 
+    // Personal, never set by the clan's filters: what a member's PMs say is theirs (user, 2026-12-05).
+    @ConfigItem(section = dropsSection, keyName = "hidePrivateMessages", name = "Hide PMs in screenshots", position = 9,
+        description = "Hide split private messages from every screenshot this plugin takes (drops, personal bests, deaths, prechecks). The chat box stays, so staff can still see the drop line. Needs Split friends private chat on in the game settings; otherwise private messages show in the chat box. They may flicker for a moment as the picture is taken.")
+    default boolean hidePrivateMessages() { return true; }
+
     @Range(min = 0)
     @ConfigItem(section = dropsSection, keyName = "rarityOverride", name = "Rarity override (1 in X)", position = 10,
         description = "A drop at least this rare goes to the Wall of Fame even below the minimum value. The odds come from ironcladrs.com (OSRSClans drop chances, the item's most common source). 0 turns it off.")

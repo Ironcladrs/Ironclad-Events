@@ -15,13 +15,22 @@ import javax.imageio.*;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.DrawManager;
 
-/** Frames and JPEG output stay in memory; encoding never runs on the client thread. */
+/**
+ * Frames and JPEG output stay in memory; encoding never runs on the client thread.
+ * Split private messages are hidden for the one captured frame (Hide PMs in
+ * screenshots, as Dink does) and shown again after it, on a timeout or on reset;
+ * only a box this class hid is ever shown again, so nothing the game hid is revealed.
+ */
 @Singleton
 public class Screenshots
 {
+    @Inject private Client client;
     @Inject private DrawManager drawManager;
     @Inject private WorkExecutor work;
     @Inject private ClientThread clientThread;
@@ -38,7 +47,9 @@ public class Screenshots
         capture.timeout = work.schedule(() -> clientThread.invoke(() -> finish(capture, null)), 5);
         int limit = sync.state().limit("screenshotBytes", 1_500_000, 64_000, 1_500_000);
         int scale = com.ironcladrs.events.filters.Filters.of(config, sync.state()).screenshotScale;
+        capture.pmsHidden = hidePrivateMessages();
         drawManager.requestNextFrameListener(frame -> {
+            clientThread.invoke(() -> showPrivateMessages(capture));
             if (capture.done.get() || generation != guard.generation() || frame.getWidth(null) <= 0 || frame.getHeight(null) <= 0) { return; }
             // DrawManager hands listeners a stable frame; copy before retaining it for background work.
             BufferedImage copy = new BufferedImage(frame.getWidth(null), frame.getHeight(null), BufferedImage.TYPE_INT_RGB);
@@ -57,6 +68,7 @@ public class Screenshots
     {
         if (!capture.done.compareAndSet(false, true)) { return; }
         if (capture.timeout != null) { capture.timeout.cancel(false); }
+        showPrivateMessages(capture);
         captures.remove(capture); pending = Math.max(0, pending - 1);
         // Delivered even after a logout (the drop it belongs to still goes); a frame after the session
         // changed is never taken, so that capture comes back without a picture.
@@ -68,14 +80,30 @@ public class Screenshots
     public void shutdown()
     {
         for (Capture capture : captures)
-        { capture.done.set(true); if (capture.timeout != null) { capture.timeout.cancel(false); } }
+        { capture.done.set(true); if (capture.timeout != null) { capture.timeout.cancel(false); } showPrivateMessages(capture); }
         captures.clear(); pending = 0;
     }
     private static final class Capture
     {
         final long generation; final Consumer<byte[]> callback; final AtomicBoolean done = new AtomicBoolean();
         ScheduledFuture<?> timeout;
+        boolean pmsHidden; final AtomicBoolean pmsShown = new AtomicBoolean();
         Capture(long generation, Consumer<byte[]> callback) { this.generation = generation; this.callback = callback; }
+    }
+    // Client thread. True only when this call hid a box that was showing.
+    private boolean hidePrivateMessages()
+    {
+        if (!config.hidePrivateMessages()) { return false; }
+        Widget pms = client.getWidget(InterfaceID.PmChat.CONTAINER);
+        if (pms == null || pms.isHidden()) { return false; }
+        pms.setHidden(true); return true;
+    }
+    // Client thread; once per capture, and only if this capture hid it.
+    private void showPrivateMessages(Capture capture)
+    {
+        if (!capture.pmsHidden || !capture.pmsShown.compareAndSet(false, true)) { return; }
+        Widget pms = client.getWidget(InterfaceID.PmChat.CONTAINER);
+        if (pms != null) { pms.setHidden(false); }
     }
     public static byte[] encode(BufferedImage input, int limit) throws java.io.IOException { return encode(input, limit, 100); }
     /** JPEG at most `limit` bytes, shrunk to `percent` of the window first (Screenshot size). */
