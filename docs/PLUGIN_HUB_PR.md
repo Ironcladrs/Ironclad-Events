@@ -20,6 +20,26 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.4 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.4`
+
+**Entry file change:** only `commit=`, to the commit that holds 1.1.4. `warning=` and `authors=cjlund9` are
+unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.4 (`docs/audits/2026-12-05.md`). No new dependencies, URLs, menu actions, client scripts or
+> uploads.
+>
+> - **Hide PMs in screenshots.** A new setting, on by default, hides the split private message box for the one
+>   frame a screenshot uses and shows it again right after, as Dink's "Hide Split PMs" does. It only shows the
+>   box again if it hid it, so nothing the game hid is revealed. The chat box stays in the picture.
+>
+> `./gradlew build`: tests, including the Hub rules test, pass.
+>
+> Generated-by: Claude Code
+
 ## 1.1.3 update PR (draft)
 
 **Title:** `Update Ironclad Events to 1.1.3`

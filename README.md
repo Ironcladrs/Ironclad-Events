@@ -44,6 +44,8 @@ Connect and all twenty upload settings are off by default and carry RuneLite’s
 
 **Screenshots include chat.** Event drop pictures are seen by everyone in that event; other event evidence is for the member and reviewing staff. Approved PB records, gear and proof can appear on the public ladder; profile visibility controls the member profile. Review your window before capturing a picture.
 
+**Private messages stay private.** **Hide PMs in screenshots** (on by default) hides split private messages for the moment each screenshot is taken; the chat box stays so staff can see the drop line. It needs the game's *Split friends private chat* setting; with that off, private messages show in the chat box. The setting is personal: clan filters never change it.
+
 Never sent: position, region, world number, combat state, other players’ gear or locations, bank contents beyond asked counts, inventory contents, GE offers, wealth, friends, or other chat. No character model or appearance upload. Own deaths and their screenshots have separate opt-in controls; they work independently of automatic drops.
 
 Chat notices, desktop notices and the side panel are local settings and default on; they send no data.
