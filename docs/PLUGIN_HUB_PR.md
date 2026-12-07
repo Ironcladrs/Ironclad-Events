@@ -28,12 +28,17 @@ authors=cjlund9
 
 **Description:**
 
-> Update to 1.1.6 (`docs/audits/2026-12-07.md`). No new dependencies, URLs, menu actions, client scripts,
+> Update to 1.1.6, which includes 1.1.5 (`docs/audits/2026-12-05b.md`, `docs/audits/2026-12-07.md`). No new dependencies, URLs, menu actions, client scripts,
 > settings or uploads.
 >
 > - **Spread-out syncs.** The waits between syncs, and the retries after an error, now get up to a quarter
 >   more at random, so many members' plugins don't all reach ironcladrs.com in the same second after a
 >   site restart.
+> - **ToA personal bests (1.1.5).** The game posts the last room's time before the raid's, and the plugin kept
+>   the first, so a room's record could be sent as the raid's. It now keeps the last time line before the
+>   kill count, as Dink does, and sends it only if the game calls it a new personal best.
+> - **Disclosure (1.1.5).** The clan site now puts personal bests the plugin sends (time, gear, screenshot) on
+>   its public PB ladder straight away instead of after a staff review; the settings and README say so.
 >
 > Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
 >
