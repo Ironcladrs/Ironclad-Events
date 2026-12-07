@@ -36,7 +36,8 @@ public class SyncServiceTest
         assertEquals("/sync", paths.get(1));
         JsonArray events = new JsonArray(); events.add(Json.obj("id", 91));
         callback.accept(new ApiClient.Result(200, Json.obj("cursor", "n:1", "events", events), "etag", true));
-        sync.tick(Instant.now().plusSeconds(601)); callback.accept(new ApiClient.Result(304, new JsonObject(), "", true));
+        // Past the idle wait and its random spread (up to a quarter more).
+        sync.tick(Instant.now().plusSeconds(751)); callback.accept(new ApiClient.Result(304, new JsonObject(), "", true));
         assertEquals(1, sync.state().events().size()); assertTrue(sync.state().linked);
     }
     @Test public void logoutStopsPollingAndStaleCallbacks()
@@ -62,7 +63,7 @@ public class SyncServiceTest
         callback.accept(new ApiClient.Result(200, Json.obj("minVersion", "1.0.0", "features", Json.obj("loot", true)), "", true));
         callback.accept(new ApiClient.Result(200, Json.obj("features", Json.obj("loot", false), "etag", "bad\r\nheader"), "", true));
         assertFalse(sync.state().feature("loot"));
-        sync.tick(Instant.now().plusSeconds(601));
+        sync.tick(Instant.now().plusSeconds(751));
         callback.accept(new ApiClient.Result(200, Json.obj("features", Json.obj("loot", true)), "", true));
         assertTrue(sync.state().feature("loot"));
     }
@@ -80,5 +81,18 @@ public class SyncServiceTest
         sync.tick(Instant.now().plusSeconds(2000)); callback.accept(new ApiClient.Result(503, new JsonObject(), "", true));
         int first = seen.indexOf("Pumpkin"); assertTrue(first > 0);
         for (String word : seen.subList(first, seen.size())) { assertEquals("never blank between syncs, even a failed one", "Pumpkin", word); }
+    }
+
+    // 2026-12-07: hundreds of plugins that failed together must not all retry on the same second.
+    @Test public void waitsAreSpreadByUpToAQuarter()
+    {
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 2000; i++)
+        {
+            long wait = SyncService.spread(60); seen.add(wait);
+            assertTrue("never shorter", wait >= 60); assertTrue("at most a quarter more", wait <= 75);
+        }
+        assertTrue("actually spread", seen.size() > 5);
+        assertEquals(0, SyncService.spread(0));
     }
 }

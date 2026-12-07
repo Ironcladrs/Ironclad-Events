@@ -20,6 +20,25 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.6 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.6`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.6 (`docs/audits/2026-12-07.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **Spread-out syncs.** The waits between syncs, and the retries after an error, now get up to a quarter
+>   more at random, so many members' plugins don't all reach ironcladrs.com in the same second after a
+>   site restart.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
 ## 1.1.5 update PR (draft)
 
 **Title:** `Update Ironclad Events to 1.1.5`

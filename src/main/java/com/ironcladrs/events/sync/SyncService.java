@@ -8,6 +8,7 @@ import com.ironcladrs.events.notice.ChatNotices;
 import com.ironcladrs.events.notice.ErrorReports;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -84,7 +85,7 @@ public class SyncService
             if (expected != guard.generation()) { return; } busy = false;
             if (result.status == 304)
             {
-                failures = 0; next = Instant.now().plusSeconds(interval(Instant.now()));
+                failures = 0; next = Instant.now().plusSeconds(spread(interval(Instant.now())));
                 publish(new SessionState(true, "Connected", Instant.now(), state.helloView(), state.syncView())); return;
             }
             if (!result.success()) { failure(result, Instant.now()); return; }
@@ -95,14 +96,14 @@ public class SyncService
             if (result.data.has("features")) { hello.add("features", Json.object(result.data, "features")); }
             publish(new SessionState(true, "Connected", Instant.now(), hello, result.data));
             // Scheduled before the notices: a bad notice must not cause an immediate re-poll (audit BUG-6).
-            next = Instant.now().plusSeconds(interval(Instant.now()));
+            next = Instant.now().plusSeconds(spread(interval(Instant.now())));
             notices.accept(Json.array(result.data, "notices"));
         });
     }
     private void failure(ApiClient.Result result, Instant now)
     {
         failures++; errors.sync(result);
-        next = now.plusSeconds(Math.max(result.status == 429 ? result.retryAfter() : 0, backoff(failures)));
+        next = now.plusSeconds(spread(Math.max(result.status == 429 ? result.retryAfter() : 0, backoff(failures))));
         // Only a bad key, an unlinked account or an outdated plugin stops syncing until the member acts;
         // any other error (a passing 400 or 404 during a site deploy) backs off and tries again (audit BUG-4).
         if (blocks(result.status)) { blocked = true; }
@@ -121,6 +122,11 @@ public class SyncService
         return Json.bounded(Json.object(state.helloView(), "poll"), active ? "liveSec" : "idleSec", active ? 60 : 600, 20, 3600);
     }
     public static boolean blocks(int status) { return status == 401 || status == 403 || status == 426; }
+    /**
+     * Up to a quarter more, at random: every plugin that failed during a site restart would
+     * otherwise retry on the same second, and the same at each sync after (user, 2026-12-07).
+     */
+    public static long spread(long seconds) { return seconds + ThreadLocalRandom.current().nextLong(seconds / 4 + 1); }
     public static int backoff(int failures) { return Math.min(600, 20 * (1 << Math.min(5, Math.max(0, failures - 1)))); }
     public static int compareVersions(String left, String right)
     {
