@@ -20,6 +20,24 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.7 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.7`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.7 (`docs/audits/2026-12-07b.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **A picture for every precheck.** A precheck the plugin can count from the bank now also offers the
+>   existing Take screenshot button, so members can send a picture instead.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
 ## 1.1.6 update PR (draft)
 
 **Title:** `Update Ironclad Events to 1.1.6`

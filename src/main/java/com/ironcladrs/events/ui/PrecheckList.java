@@ -25,11 +25,14 @@ public final class PrecheckList extends JPanel
             if (kind.equals("bank"))
             {
                 // The member's switch counts too: with it off, opening the bank shows nothing (2026-11-30).
-                add(Ui.text(bank == Bank.READY ? "Open your bank to review the asked counts."
-                    : bank == Bank.SWITCH_OFF ? "Turn on Bank prechecks in the plugin settings, under Events, then open your bank."
+                add(Ui.text(bank == Bank.READY ? "Open your bank to send your counts, or send a screenshot below."
+                    : bank == Bank.SWITCH_OFF ? "Turn on Bank prechecks in the plugin settings, under Events, then open your bank. Or send a screenshot below."
                     : "Plugin bank checks are not available yet. Use the site."));
             }
-            else if (kind.equals("picture"))
+            else if (kind.equals("collection")) { add(Ui.text("Account sync can provide collection evidence.")); }
+            // A picture is always accepted, also for a precheck the plugin can count (user, 2026-12-07);
+            // the site sends picture:true for those. Older sites send only kind "picture".
+            if (kind.equals("picture") || Json.flag(precheck, "picture"))
             {
                 JPanel preview = Ui.column(); add(preview);
                 JButton capture = Ui.button("Take screenshot", () -> actions.capture(bytes -> {
@@ -52,7 +55,6 @@ public final class PrecheckList extends JPanel
                 })); capture.setEnabled(picturesAvailable); add(Ui.fit(capture));
                 if (!picturesAvailable) { add(Ui.text("Plugin picture uploads are not available yet. Use the site.")); }
             }
-            else if (kind.equals("collection")) { add(Ui.text("Account sync can provide collection evidence.")); }
             Ui.link(this, "Open on site", Json.text(precheck, "url"));
         }
     }
