@@ -18,10 +18,10 @@ public final class ClanSettingsCard extends JPanel
     public ClanSettingsCard(IroncladEventsConfig config, SessionState state, IroncladPanel.Actions actions)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setAlignmentX(LEFT_ALIGNMENT);
-        setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR); setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
+        // It sits inside the My claims tab's folded Clan defaults box (Proposal note 11), which carries the title.
+        setOpaque(false);
         JsonObject preset = state.clanPreset();
         final JsonObject snapshot = preset.deepCopy();
-        Ui.heading(this, "Clan defaults");
         if (Json.number(preset, "version", 0) != 1)
         {
             add(Ui.text("Connect to see what the clan recommends. Your own settings are in use.", Ui.CARD_WIDTH));
@@ -71,6 +71,9 @@ public final class ClanSettingsCard extends JPanel
         return state.clanPreset().deepCopy();
     }
     /** Positions in UPLOAD_KEYS the clan recommends that are still off. */
+    /** Whether clan defaults are fully on: the clan's filters in use and every recommended upload already on. */
+    public static boolean fullyOn(IroncladEventsConfig config, SessionState state)
+    { JsonObject preset = state.clanPreset(); return Json.number(preset, "version", 0) == 1 && config.useClanSettings() && missing(config, preset).isEmpty(); }
     public static List<Integer> missing(IroncladEventsConfig config, JsonObject preset)
     {
         JsonObject recommended = Json.object(preset, "recommended"); List<Integer> result = new ArrayList<>();

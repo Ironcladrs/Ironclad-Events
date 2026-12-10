@@ -50,6 +50,8 @@ public class IroncladEventsPlugin extends Plugin
     @Inject private ClientThread clientThread;
     @Inject private EventBus eventBus;
     @Inject private ItemManager items;
+    @Inject private net.runelite.client.game.SpriteManager sprites;
+    @Inject private net.runelite.client.game.SkillIconManager skillIcons;
     @Inject private PlayerGuard guard;
     @Inject private ApiClient api;
     @Inject private SyncService sync;
@@ -89,6 +91,14 @@ public class IroncladEventsPlugin extends Plugin
     @Override protected void startUp()
     {
         running = true; guard.activate(); work.start(); overlayManager.add(codeword);
+        // Item, sprite and skill pictures for the panel; all three load without blocking the Swing thread.
+        com.ironcladrs.events.ui.Pics.use(new com.ironcladrs.events.ui.Pics.Source()
+        {
+            @Override public void item(int id, java.util.function.Consumer<BufferedImage> got)
+            { AsyncBufferedImage image = items.getImage(id); got.accept(image); image.onLoaded(() -> got.accept(image)); }
+            @Override public void sprite(int id, java.util.function.Consumer<BufferedImage> got) { sprites.getSpriteAsync(id, 0, got); }
+            @Override public BufferedImage skill(net.runelite.api.Skill skill) { return skillIcons.getSkillImage(skill, true); }
+        });
         register(loot);
         register(bank);
         register(xp);
@@ -157,7 +167,7 @@ public class IroncladEventsPlugin extends Plugin
     }
     @Override protected void shutDown()
     {
-        running = false; overlayManager.remove(codeword); codeword.clear();
+        running = false; overlayManager.remove(codeword); codeword.clear(); com.ironcladrs.events.ui.Pics.use(null);
         PlayerGuard.Identity old = guard.identity(); guard.deactivate();
         if (ticker != null) { ticker.cancel(false); ticker = null; }
         linker.cancel(); linker.listen(ignored -> {});

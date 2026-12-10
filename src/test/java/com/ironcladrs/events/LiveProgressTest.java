@@ -40,19 +40,19 @@ public class LiveProgressTest
     @Test public void countsLiveFromTheStart()
     {
         EventCard card = card(magic());
-        assertTrue(shown(card), shown(card).contains("magic | 12,000 | 2,000 of it waiting for Wise Old Man"));
+        assertTrue(shown(card), shown(card).contains("Magic XP | 12,000 | 2,000 waiting for Wise Old Man"));
         Map<String, Long> totals = new HashMap<>(); totals.put("magic", 23500L);
         card.live(totals);
-        assertTrue(shown(card), shown(card).contains("magic | 13,500 | 3,500 of it waiting for Wise Old Man"));
+        assertTrue(shown(card), shown(card).contains("Magic XP | 13,500 | 3,500 waiting for Wise Old Man"));
         totals.put("magic", 25000L); card.live(totals);
-        assertTrue(shown(card), shown(card).contains("magic | 15,000"));
+        assertTrue(shown(card), shown(card).contains("Magic XP | 15,000"));
     }
 
     @Test public void nothingWaitingOnceWiseOldManHasCaughtUp()
     {
         EventCard card = card(Json.obj("label", "vorkath", "metric", "vorkath", "kind", "kc", "start", 100, "reported", 105, "confirmed", 105, "confirmedText", "105", "provisionalText", ""));
         Map<String, Long> totals = new HashMap<>(); totals.put("vorkath", 205L); card.live(totals);
-        String text = shown(card); assertTrue(text, text.contains("vorkath | 105")); assertFalse(text, text.contains("waiting"));
+        String text = shown(card); assertTrue(text, text.contains("Vorkath | 105")); assertFalse(text, text.contains("waiting"));
     }
 
     @Test public void anOlderSiteOrNoStartKeepsTheSiteFigures()
@@ -61,7 +61,7 @@ public class LiveProgressTest
             Json.obj("label", "zulrah", "metric", "zulrah", "kind", "kc", "confirmedText", "baseline unavailable", "provisionalText", ""));
         Map<String, Long> totals = new HashMap<>(); totals.put("magic", 99999L); totals.put("zulrah", 50L); card.live(totals);
         String text = shown(card);
-        assertTrue(text, text.contains("magic | 10,000 | + 2,000 waiting for Wise Old Man")); assertTrue(text, text.contains("zulrah | baseline unavailable"));
+        assertTrue(text, text.contains("Magic | 10,000 | + 2,000 waiting for Wise Old Man")); assertTrue(text, text.contains("Zulrah | baseline unavailable"));
     }
 
     @Test public void metricNamesMatchTheSite()

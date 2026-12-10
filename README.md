@@ -46,6 +46,8 @@ Connect and all twenty upload settings are off by default and carry RuneLite’s
 
 **Private messages stay private.** **Hide PMs in screenshots** (on by default) hides split private messages for the moment each screenshot is taken; the chat box stays so staff can see the drop line. It needs the game's *Split friends private chat* setting; with that off, private messages show in the chat box. The setting is personal: clan filters never change it.
 
+**The RuneLite window is included unless you turn it off.** **Include RuneLite window** (on by default) sends every screenshot with RuneLite's window around the game, the way RuneLite's Screenshot plugin does with *Include client frame*: the top bar, which shows your name while RuneLite's *Show display name in title* is on, and whatever side panel is open, from any plugin. Close panels you don't want seen first. The setting is personal: clan filters never change it.
+
 Never sent: position, region, world number, combat state, other players’ gear or locations, bank contents beyond asked counts, inventory contents, GE offers, wealth, friends, or other chat. No character model or appearance upload. Own deaths and their screenshots have separate opt-in controls; they work independently of automatic drops.
 
 Chat notices, desktop notices and the side panel are local settings and default on; they send no data.

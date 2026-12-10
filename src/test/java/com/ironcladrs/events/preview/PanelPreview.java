@@ -56,6 +56,15 @@ public final class PanelPreview
 		// default look but not in RuneLite, 2026-11-27).
 		SwingUtilities.invokeAndWait(() -> { try { javax.swing.UIManager.setLookAndFeel(new net.runelite.client.ui.laf.RuneLiteLAF()); } catch (Exception ex) { throw new IllegalStateException(ex); } });
 		final BufferedImage[] shot = new BufferedImage[1];
+		// No game cache here: pictures are stand-in squares, so their place and size can still be checked.
+		com.ironcladrs.events.ui.Pics.use(new com.ironcladrs.events.ui.Pics.Source()
+		{
+			private BufferedImage square(java.awt.Color c, int w, int h)
+			{ BufferedImage b = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB); java.awt.Graphics2D g = b.createGraphics(); g.setColor(c); g.fillRect(2, 2, w - 4, h - 4); g.dispose(); return b; }
+			@Override public void item(int id, java.util.function.Consumer<BufferedImage> got) { got.accept(square(new java.awt.Color(150, 110, 60), 36, 32)); }
+			@Override public void sprite(int id, java.util.function.Consumer<BufferedImage> got) { got.accept(square(new java.awt.Color(90, 130, 170), 24, 24)); }
+			@Override public BufferedImage skill(net.runelite.api.Skill skill) { return square(new java.awt.Color(80, 160, 90), 25, 25); }
+		});
 		SwingUtilities.invokeAndWait(() -> {
 			IroncladPanel panel = new IroncladPanel(config, null, actions);
 			// "setup" draws the first-run screen: not connected yet.
@@ -63,6 +72,8 @@ public final class PanelPreview
 			// Optional "previewBank": {key: card} draws bank answers waiting to be sent.
 			if (sync.has("previewBank")) { java.util.Map<String, JsonObject> cards = new java.util.LinkedHashMap<>(); sync.getAsJsonObject("previewBank").entrySet().forEach(e -> cards.put(e.getKey(), e.getValue().getAsJsonObject())); panel.bank(cards); }
 			if (!view.isEmpty() && !"setup".equals(view)) { panel.showTab(view); }
+			// Optional "previewOpen": [key, ...] opens folded rows (Domination kingdoms) for the picture.
+			if (sync.has("previewOpen")) { for (JsonElement k : sync.getAsJsonArray("previewOpen")) { panel.showOpen(k.getAsString()); } }
 			JComponent root = panel;
 			int width = 242;
 			root.setSize(width, 6000); layout(root);

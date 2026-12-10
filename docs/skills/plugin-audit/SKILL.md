@@ -10,10 +10,10 @@ and is reviewed by RuneLite staff before every update. An audit answers three
 questions for each finding: **would the Hub reject it, does it hurt a member, or
 is it only tidiness?** Report the first two. Note the third in one line, or drop it.
 
-The 2026-11-28 outside audit got the code right but the rules wrong: it had no
-RuneLite rules, so a third of its findings were things the Hub already accepts.
-This skill exists so that never happens again: every finding is checked against
-the rules below and the code before it is written down.
+Outside audits tend to get the code right and the rules wrong: without
+RuneLite's rules, many of their findings are things the Hub already accepts.
+So every finding is checked against the rules below and the code before it is
+written down.
 
 ## 1. Run the automatic half first
 
@@ -28,7 +28,7 @@ attached; copy its message. It covers:
 | Check | Rule |
 |---|---|
 | `noForbiddenLanguageFeatures` | Hub: no reflection, JNI/JNA, Unsafe, processes, class loading, code generation, Java serialization |
-| `runeLiteApiRules` | AGENTS.md: no `Thread.sleep`, `Desktop`, other HTTP clients, new Gson/OkHttpClient, file I/O, blocking `execute()`, extra executors or `log.info`; exactly one `menuAction` (the collection log toggle); no input injection; nothing left from the template |
+| `runeLiteApiRules` | AGENTS.md: no `Thread.sleep`, `Desktop`, other HTTP clients, new Gson/OkHttpClient, raw file I/O (`java.io.File`, `java.nio.file`), blocking `execute()`, or executors outside `WorkExecutor`; `log.info` only for start and stop in `IroncladEventsPlugin`; exactly one `menuAction` (the collection log toggle); no input injection; nothing left from the template |
 | `onlyEverTalksToIroncladrs` | every URL is `https://ironcladrs.com` |
 | `everyUploadSwitchStartsOffWithTheWarning` | exactly Connect and the `UPLOAD_KEYS` carry RuneLite's warning, all start off, every key is wired |
 | `theServerNeverTurnsOnAnUpload` | the clan preset never reads or writes an upload switch (the PK loot bug, SEC-1) |

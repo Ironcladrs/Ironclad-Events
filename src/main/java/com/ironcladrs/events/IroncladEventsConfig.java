@@ -162,6 +162,10 @@ public interface IroncladEventsConfig extends Config
         description = "Hide split private messages from every screenshot this plugin takes (drops, personal bests, deaths, prechecks). The chat box stays, so staff can still see the drop line. Needs Split friends private chat on in the game settings; otherwise private messages show in the chat box.")
     default boolean hidePrivateMessages() { return true; }
 
+    @ConfigItem(section = dropsSection, keyName = "screenshotFrame", name = "Include RuneLite window", position = 9,
+        description = "Send every screenshot this plugin takes (drops, personal bests, deaths, prechecks) with RuneLite's window around the game: the top bar, which shows your name while RuneLite's \"Show display name in title\" is on, and the open side panel, whatever plugin it belongs to. Close side panels you don't want seen. Off: only the game is sent. Clan filters never change it.")
+    default boolean screenshotFrame() { return true; }
+
     @Range(min = 0)
     @ConfigItem(section = dropsSection, keyName = "rarityOverride", name = "Rarity override (1 in X)", position = 10,
         description = "A drop at least this rare goes to the Wall of Fame even below the minimum value. The odds come from ironcladrs.com (OSRSClans drop chances, the item's most common source). 0 turns it off.")

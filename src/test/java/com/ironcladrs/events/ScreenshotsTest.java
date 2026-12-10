@@ -41,20 +41,28 @@ public class ScreenshotsTest
         final net.runelite.api.widgets.Widget pms = org.mockito.Mockito.mock(net.runelite.api.widgets.Widget.class);
         final net.runelite.client.ui.DrawManager draw = org.mockito.Mockito.mock(net.runelite.client.ui.DrawManager.class);
         final Runnable[] deadline = new Runnable[1];
-        Rig(boolean hide, boolean pmsShowing) throws Exception
+        final net.runelite.client.util.ImageCapture window = org.mockito.Mockito.mock(net.runelite.client.util.ImageCapture.class);
+        Rig(boolean hide, boolean pmsShowing) throws Exception { this(hide, pmsShowing, false); }
+        Rig(boolean hide, boolean pmsShowing, boolean withWindow) throws Exception
         {
             PlayerGuard guard = org.mockito.Mockito.mock(PlayerGuard.class);
             org.mockito.Mockito.when(guard.identity()).thenReturn(TestSupport.identity()); org.mockito.Mockito.when(guard.generation()).thenReturn(1L);
             com.ironcladrs.events.capture.WorkExecutor work = org.mockito.Mockito.mock(com.ironcladrs.events.capture.WorkExecutor.class);
             org.mockito.Mockito.doAnswer(call -> { deadline[0] = call.getArgument(0); return org.mockito.Mockito.mock(java.util.concurrent.ScheduledFuture.class); })
                 .when(work).schedule(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(5L));
+            org.mockito.Mockito.doAnswer(call -> { ((Runnable) call.getArgument(0)).run(); return null; }).when(work).execute(org.mockito.ArgumentMatchers.any());
             com.ironcladrs.events.sync.SyncService sync = org.mockito.Mockito.mock(com.ironcladrs.events.sync.SyncService.class);
             org.mockito.Mockito.when(sync.state()).thenReturn(com.ironcladrs.events.sync.SessionState.empty("Test"));
             net.runelite.api.Client client = org.mockito.Mockito.mock(net.runelite.api.Client.class);
             org.mockito.Mockito.when(client.getWidget(net.runelite.api.gameval.InterfaceID.PmChat.CONTAINER)).thenReturn(pms);
             org.mockito.Mockito.when(pms.isHidden()).thenReturn(!pmsShowing);
             TestSupport.inject(capture, "guard", guard); TestSupport.inject(capture, "work", work); TestSupport.inject(capture, "sync", sync);
-            TestSupport.inject(capture, "config", new IroncladEventsConfig() { @Override public boolean hidePrivateMessages() { return hide; } });
+            TestSupport.inject(capture, "config", new IroncladEventsConfig()
+            {
+                @Override public boolean hidePrivateMessages() { return hide; }
+                @Override public boolean screenshotFrame() { return withWindow; }
+            });
+            TestSupport.inject(capture, "imageCapture", window);
             TestSupport.inject(capture, "clientThread", TestSupport.immediateThread()); TestSupport.inject(capture, "drawManager", draw);
             TestSupport.inject(capture, "client", client);
         }
@@ -83,7 +91,7 @@ public class ScreenshotsTest
     {
         Rig timedOut = new Rig(true, true); timedOut.capture.capture(bytes -> {}); timedOut.deadline[0].run();
         org.mockito.Mockito.verify(timedOut.pms).setHidden(false);
-        Rig shutDown = new Rig(true, true); shutDown.capture.capture(bytes -> {}); shutDown.capture.reset();
+        Rig shutDown = new Rig(true, true); shutDown.capture.capture(bytes -> {}); shutDown.capture.shutdown();
         org.mockito.Mockito.verify(shutDown.pms).setHidden(false);
     }
 
@@ -94,5 +102,33 @@ public class ScreenshotsTest
         Rig settingOff = new Rig(false, true); settingOff.capture.capture(bytes -> {}); settingOff.deadline[0].run();
         org.mockito.Mockito.verify(settingOff.pms, org.mockito.Mockito.never()).setHidden(org.mockito.ArgumentMatchers.anyBoolean());
         assertTrue("on by default", new IroncladEventsConfig() {}.hidePrivateMessages());
+    }
+
+    // ── Include RuneLite window (user, 2026-12-08; on by default from 2026-12-10, after testing it in game) ──
+    private static int sentWidth(byte[] bytes) throws Exception { return ImageIO.read(new ByteArrayInputStream(bytes)).getWidth(); }
+
+    @Test public void theWindowIsAddedOnlyWhileTheSettingIsOn() throws Exception
+    {
+        assertTrue("on by default", new IroncladEventsConfig() {}.screenshotFrame());
+        BufferedImage game = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+
+        Rig off = new Rig(true, false, false); byte[][] plain = new byte[1][];
+        off.capture.capture(bytes -> plain[0] = bytes); off.frameListener().accept(game);
+        org.mockito.Mockito.verifyNoInteractions(off.window);
+        assertEquals("only the game is sent", 100, sentWidth(plain[0]));
+
+        Rig on = new Rig(true, false, true); byte[][] framed = new byte[1][];
+        org.mockito.Mockito.when(on.window.addClientFrame(org.mockito.ArgumentMatchers.any())).thenReturn(new BufferedImage(140, 80, BufferedImage.TYPE_INT_ARGB));
+        on.capture.capture(bytes -> framed[0] = bytes); on.frameListener().accept(game);
+        org.mockito.Mockito.verify(on.window).addClientFrame(org.mockito.ArgumentMatchers.any());
+        assertEquals("the framed picture is sent", 140, sentWidth(framed[0]));
+    }
+
+    @Test public void aWindowThatCannotBeDrawnStillSendsTheGame() throws Exception
+    {
+        Rig broken = new Rig(true, false, true); byte[][] sent = new byte[1][];
+        org.mockito.Mockito.when(broken.window.addClientFrame(org.mockito.ArgumentMatchers.any())).thenThrow(new IllegalStateException("no window"));
+        broken.capture.capture(bytes -> sent[0] = bytes); broken.frameListener().accept(new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB));
+        assertEquals(100, sentWidth(sent[0]));
     }
 }

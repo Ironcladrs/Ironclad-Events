@@ -43,15 +43,16 @@ public class TeamListTest
 
     @Test public void aLargeTeamIsSearchable()
     {
+        // The redesign (Proposal note 10): the first 10, then Show all; search always covers the whole team.
         TeamList list = new TeamList(event(false, 60), "", new HashSet<>());
-        assertEquals(60, list.shown());
+        assertEquals(10, list.shown());
         list.type("mate 1");
         assertEquals("Mate 1, Mate 10..19", 11, list.shown());
         assertTrue(shown(list), shown(list).contains("11 of 60 match"));
         list.type("nobody here");
         assertEquals(0, list.shown()); assertTrue(shown(list).contains("No teammate matches &quot;nobody here&quot;"));
         list.type("");
-        assertEquals(60, list.shown());
+        assertEquals(10, list.shown());
     }
 
     @Test public void theSearchSurvivesARedraw()
@@ -70,7 +71,7 @@ public class TeamListTest
     @Test public void membersSeeNamesAndRolesButNoCounts()
     {
         String text = shown(new TeamList(event(false, 5), "", new HashSet<>()));
-        for (String expected : new String[]{"Red Dragons", "#2 of 5", "40 pts", "Members", "Open team page", "Big Cap", "Captain", "Second", "Co-captain", "Me Myself (you)"})
+        for (String expected : new String[]{"Red Dragons", "#2 | of 5", "40 | pts", "members", "Open team page", "Big Cap", "Captain", "Second", "Co-captain", "Me Myself (you)"})
         { assertTrue(expected + " in: " + text, text.contains(expected)); }
         assertFalse(text.contains("Only captains see it")); assertFalse(text.contains("| 7 |"));
     }

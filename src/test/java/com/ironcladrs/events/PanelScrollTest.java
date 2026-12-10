@@ -47,7 +47,7 @@ public class PanelScrollTest
                 assertEquals(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER, scroll.getHorizontalScrollBarPolicy());
                 JViewport viewport = scroll.getViewport();
                 assertTrue("Long content exceeds the visible sidebar", viewport.getViewSize().height > viewport.getExtentSize().height);
-                java.util.List<JButton> buttons = syncButtons(panel); assertEquals("Sync at both ends", 2, buttons.size());
+                java.util.List<JButton> buttons = syncButtons(panel); assertEquals("Sync now is the header's icon button (redesign: the footer keeps What is sent)", 1, buttons.size());
                 Rectangle top = SwingUtilities.convertRectangle(buttons.get(0).getParent(), buttons.get(0).getBounds(), (Container) viewport.getView());
                 assertTrue("Top sync is initially visible", viewport.getViewRect().contains(top));
                 buttons.get(0).doClick(); verify(actions).sync();
@@ -55,7 +55,6 @@ public class PanelScrollTest
                 Rectangle bottom = SwingUtilities.convertRectangle(footer.getParent(), footer.getBounds(), (Container) viewport.getView());
                 scroll.getVerticalScrollBar().setValue(scroll.getVerticalScrollBar().getMaximum()); layout(wrapper);
                 assertTrue("Footer can be reached", viewport.getViewRect().contains(bottom));
-                buttons.get(1).doClick(); verify(actions, times(2)).sync();
             }
             finally { panel.stop(); }
         });

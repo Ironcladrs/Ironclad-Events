@@ -20,18 +20,22 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.DrawManager;
+import net.runelite.client.util.ImageCapture;
 
 /**
  * Frames and JPEG output stay in memory; encoding never runs on the client thread.
  * Split private messages are hidden for the one captured frame (Hide PMs in
  * screenshots, as Dink does) and shown again after it, on a timeout or on reset;
  * only a box this class hid is ever shown again, so nothing the game hid is revealed.
+ * Include RuneLite window (off by default) draws RuneLite's own window around the game
+ * picture with ImageCapture.addClientFrame, as the Screenshot plugin's "Include client frame" does.
  */
 @Singleton
 public class Screenshots
 {
     @Inject private Client client;
     @Inject private DrawManager drawManager;
+    @Inject private ImageCapture imageCapture;
     @Inject private WorkExecutor work;
     @Inject private ClientThread clientThread;
     @Inject private PlayerGuard guard;
@@ -47,6 +51,7 @@ public class Screenshots
         capture.timeout = work.schedule(() -> clientThread.invoke(() -> finish(capture, null)), 5);
         int limit = sync.state().limit("screenshotBytes", 1_500_000, 64_000, 1_500_000);
         int scale = com.ironcladrs.events.filters.Filters.of(config, sync.state()).screenshotScale;
+        boolean withWindow = config.screenshotFrame();
         capture.pmsHidden = hidePrivateMessages();
         drawManager.requestNextFrameListener(frame -> {
             clientThread.invoke(() -> showPrivateMessages(capture));
@@ -56,7 +61,7 @@ public class Screenshots
             Graphics2D graphics = copy.createGraphics(); graphics.drawImage(frame, 0, 0, null); graphics.dispose();
             work.execute(() -> {
                 byte[] result;
-                try { result = encode(copy, limit, scale); } catch (Exception ex) { result = null; }
+                try { result = encode(withWindow ? withWindow(copy) : copy, limit, scale); } catch (Exception ex) { result = null; }
                 final byte[] bytes = result;
                 clientThread.invoke(() -> {
                     finish(capture, bytes);
@@ -82,6 +87,13 @@ public class Screenshots
         for (Capture capture : captures)
         { capture.done.set(true); if (capture.timeout != null) { capture.timeout.cancel(false); } showPrivateMessages(capture); }
         captures.clear(); pending = 0;
+    }
+    // Work thread, never the client thread or Swing's: RuneLite paints its window on Swing's thread and waits.
+    // If that fails the game picture is sent alone, as before the setting existed.
+    private BufferedImage withWindow(BufferedImage game)
+    {
+        try { BufferedImage framed = imageCapture.addClientFrame(game); return framed != null ? framed : game; }
+        catch (RuntimeException ex) { return game; }
     }
     private static final class Capture
     {

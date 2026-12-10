@@ -44,7 +44,11 @@ public final class Json
     }
     public static Instant time(String value)
     {
-        try { return Instant.parse(value); } catch (RuntimeException ex) { return null; }
+        if (value == null || value.isEmpty()) { return null; }
+        try { return Instant.parse(value); } catch (RuntimeException ex) { /* try SQLite's form next */ }
+        // The bot's claim times come straight from SQLite's datetime('now'): "2026-12-09 21:00:00", in UTC.
+        try { return java.time.LocalDateTime.parse(value.trim().replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC); }
+        catch (RuntimeException ex) { return null; }
     }
     public static String safe(String value)
     {

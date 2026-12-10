@@ -57,6 +57,8 @@ public final class IroncladPanel extends PluginPanel
     private final Set<String> closed = new HashSet<>();
     private final Icon logo = loadLogo();
     private AccountLinker.State link = AccountLinker.State.IDLE_STATE;
+    /** What the member picked inside a view (board, tile, Board or List), kept across syncs and redraws. */
+    private final Map<String, String> memory = new HashMap<>();
     /** Which tab is open: the event, the member's team, or their own claims. */
     private String tab = "event";
     public IroncladPanel(IroncladEventsConfig config, ItemManager items, Actions actions)
@@ -67,7 +69,7 @@ public final class IroncladPanel extends PluginPanel
         getScrollPane().getVerticalScrollBar().setUnitIncrement(16);
         timer = new javax.swing.Timer(1000, event -> { if (footer != null) { footer.update(); } }); timer.start();
     }
-    public void stop() { timer.stop(); closed.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); teamViews.clear(); teamSchemas.clear(); shownCard = null; live = Collections.emptyMap(); bankContent.removeAll(); content.removeAll(); }
+    public void stop() { timer.stop(); closed.clear(); memory.clear(); bank = Collections.emptyMap(); precheckViews.clear(); precheckSchemas.clear(); teamViews.clear(); teamSchemas.clear(); shownCard = null; live = Collections.emptyMap(); bankContent.removeAll(); content.removeAll(); }
     public void update(SessionState state, int unsent, Actions actions)
     {
         if (this.state.feature("prechecks") != state.feature("prechecks") || this.state.feature("bankPrechecks") != state.feature("bankPrechecks"))
@@ -87,13 +89,35 @@ public final class IroncladPanel extends PluginPanel
         // Open the approve page once per new code, and only ever on the clan site.
         if (fresh && Ui.allowedLink(state.url)) { net.runelite.client.util.LinkBrowser.browse(state.url); }
     }
-    public void bank(Map<String, JsonObject> cards) { bank = cards; renderBank(); }
+    /** Bank counts waiting to be sent: they go into their own precheck's row, so the event tab redraws. */
+    public void bank(Map<String, JsonObject> cards) { bank = cards; if (tab.equals("event") && state.linked) { render(); } else { renderBank(); } }
     public void unsent(int count) { unsent = count; if (footer != null) { footer.unsent(count); } }
     public void status(String text, int unsent)
     { status = text; statusLabel.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + Ui.html(text) + "</body></html>"); unsent(unsent); }
     private void renderBank()
     {
-        bankContent.removeAll(); if (state.linked) { for (JsonObject card : bank.values()) { Ui.gap(bankContent, 6); bankContent.add(new BankSendCard(card, items, actions)); } }
+        // Counts for the event on screen sit in its Prechecks box; for another event, one line that switches to it (Proposal note 4).
+        bankContent.removeAll();
+        if (state.linked)
+        {
+            Map<Long, String> others = new LinkedHashMap<>();
+            for (JsonObject card : bank.values())
+            {
+                long event = Json.number(card, "eventId", -1);
+                if (event == selected && precheckViews.containsKey(event)) { continue; }
+                String name = "another event";
+                for (JsonElement e : state.events()) { if (e.isJsonObject() && Json.number(e.getAsJsonObject(), "id", -1) == event) { name = Json.text(e.getAsJsonObject(), "name"); } }
+                others.put(event, name);
+            }
+            for (Map.Entry<Long, String> other : others.entrySet())
+            {
+                JPanel note = new JPanel(new BorderLayout(6, 0)); note.setOpaque(true); note.setBackground(Ui.BOX_HEAD); note.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+                note.add(Ui.text("Bank counts ready for " + other.getValue() + ".", 120), BorderLayout.CENTER);
+                note.add(Ui.button("Show", () -> { selected = other.getKey(); tab = "event"; render(); }), BorderLayout.EAST);
+                Ui.gap(bankContent, 6); bankContent.add(Ui.fit(note));
+            }
+            precheckViews.forEach((event, view) -> view.bank(bank));
+        }
         bankContent.revalidate(); bankContent.repaint();
     }
     private static Icon loadLogo()
@@ -108,12 +132,19 @@ public final class IroncladPanel extends PluginPanel
         JPanel words = Ui.column(); words.setOpaque(false);
         JLabel title = new JLabel("Ironclad Events"); title.setFont(FontManager.getRunescapeBoldFont()); title.setForeground(Color.WHITE);
         words.add(Box.createVerticalGlue()); words.add(title);
-        String clan = state.clanName();
-        words.add(Ui.line(state.linked ? Ui.pill("Connected", Ui.GOOD) : Ui.pill("Not connected", Ui.MUTED), clan.isEmpty() ? null : Ui.pill(clan, Ui.GOLD)));
+        // One tag for the connection (Proposal note 1): Connected, or what's wrong in red.
+        boolean failing = state.linked && !state.message.isEmpty() && !state.message.equals("Synced") && state.syncedAt == null;
+        words.add(Box.createVerticalStrut(4));
+        words.add(Ui.line(!state.linked ? Ui.pill("Not connected", Ui.MUTED) : failing ? Ui.pill("Can't reach the site", Ui.RED_TEXT) : Ui.pill("Connected", Ui.DONE)));
         words.add(Box.createVerticalGlue());
         header.add(words, BorderLayout.CENTER);
-        // Sync is reachable at the top as well as in the footer of a long list.
-        JPanel right = new JPanel(new GridBagLayout()); right.setOpaque(false); JButton sync = Ui.button("Sync", () -> this.actions.sync()); sync.setToolTipText("Sync now"); right.add(sync);
+        // Sync now and the clan site, stacked as two small icon buttons beside the logo.
+        JPanel right = new JPanel(); right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS)); right.setOpaque(false);
+        right.add(Box.createVerticalGlue());
+        right.add(Ui.icon(new Ui.Glyph(Ui.Glyph.Kind.SYNC), 22, "Sync now", () -> this.actions.sync()));
+        right.add(Box.createVerticalStrut(4));
+        right.add(Ui.icon(new Ui.Glyph(Ui.Glyph.Kind.OPEN), 22, "Open ironcladrs.com", () -> net.runelite.client.util.LinkBrowser.browse("https://ironcladrs.com")));
+        right.add(Box.createVerticalGlue());
         header.add(right, BorderLayout.EAST);
         return Ui.fit(header);
     }
@@ -121,20 +152,35 @@ public final class IroncladPanel extends PluginPanel
     private JPanel tabs()
     {
         String[][] all = {{"event", "Event"}, {"team", "My team"}, {"me", "My claims"}};
-        JPanel strip = new JPanel(new GridLayout(1, all.length, 2, 0)); strip.setOpaque(false);
-        for (String[] t : all)
+        // Game pictures above the names, as on the design canvas: a clue scroll, crossed swords, the collection log.
+
+        JPanel strip = new JPanel(new GridLayout(1, all.length, 0, 0)); strip.setOpaque(false);
+        strip.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Ui.FILL));
+        for (int i = 0; i < all.length; i++)
         {
+            String[] t = all[i];
             boolean open = t[0].equals(tab);
-            JButton button = new JButton(t[1]); button.setFocusPainted(false); button.setContentAreaFilled(false); button.setOpaque(true);
+            // A 20 px icon above each name (Proposal note 2): full colour when open, dimmed otherwise.
+            JButton button = new JButton(t[1], tabIcon(i).dim(open ? 1f : 0.6f)); button.setFocusPainted(false);
+            button.setVerticalTextPosition(SwingConstants.BOTTOM); button.setHorizontalTextPosition(SwingConstants.CENTER); button.setIconTextGap(4); button.setContentAreaFilled(false); button.setOpaque(true);
             button.setFont(open ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
-            button.setBackground(open ? ColorScheme.MEDIUM_GRAY_COLOR : ColorScheme.DARKER_GRAY_COLOR); button.setForeground(open ? Color.WHITE : Ui.MUTED);
-            button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, open ? Ui.GOLD : ColorScheme.DARKER_GRAY_COLOR), BorderFactory.createEmptyBorder(6, 2, 4, 2)));
+            // Open tab: white bold name over a 2 px gold underline (Proposal note 2); the rest grey.
+            button.setOpaque(false); button.setForeground(open ? Color.WHITE : Ui.MUTED);
+            button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, open ? Ui.GOLD : ColorScheme.DARK_GRAY_COLOR), BorderFactory.createEmptyBorder(6, 2, 5, 2)));
             button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); button.getAccessibleContext().setAccessibleName(t[1] + (open ? ", open" : ""));
             button.addActionListener(e -> { tab = t[0]; render(); getScrollPane().getVerticalScrollBar().setValue(0); });
             strip.add(button);
         }
         return Ui.fit(strip);
     }
+    private static Pics.Pic tabIcon(int i)
+    {
+        return i == 0 ? Pics.item(net.runelite.api.gameval.ItemID.TRAIL_CLUE_BEGINNER, 20)
+            : i == 1 ? Pics.sprite(net.runelite.api.gameval.SpriteID.ICON_SWORDS, 20)
+            : Pics.item(net.runelite.api.gameval.ItemID.COLLECTION_LOG, 20);
+    }
+    /** For the development preview only: open a folded row (a Domination kingdom) before drawing. */
+    public void showOpen(String key) { closed.add("open:" + key); render(); }
     /** For the development preview only: open a tab before drawing. */
     public void showTab(String name) { tab = name; render(); }
     /** Current XP and kill counts by metric (from the client thread, once a second when they change). */
@@ -151,7 +197,7 @@ public final class IroncladPanel extends PluginPanel
             offer.add(Ui.fit(Ui.primary("Use clan defaults", () -> ClanSettingsCard.enable(this, config, ClanSettingsCard.preset(state), actions))));
             Ui.gap(content, 8);
         }
-        content.add(tabs()); Ui.gap(content, 6);
+        content.add(tabs()); Ui.gap(content, Ui.SIDE);
         if (!state.linked) { precheckViews.clear(); precheckSchemas.clear(); content.add(new SetupCard(config, state, link, actions)); }
         else if (tab.equals("me")) { renderMine(); }
         else if (tab.equals("team")) { renderTeam(); }
@@ -162,8 +208,11 @@ public final class IroncladPanel extends PluginPanel
     private void renderMine()
     {
         if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
-        JPanel claims = Ui.section(content, "claims:any", "My recent claims", null, closed); claims.add(new ClaimsList(Json.array(state.sync(), "claims"), -1, 25));
-        Ui.gap(content, 6); content.add(new ClanSettingsCard(config, state, actions));
+        content.add(new ClaimsList(Json.array(state.sync(), "claims"), state.events(), -1, 25, closed));
+        // Clan defaults at the bottom, folded until opened (Proposal note 11).
+        if (closed.add("seen:claims:defaults")) { closed.add("claims:defaults"); }
+        boolean on = ClanSettingsCard.fullyOn(config, state);
+        Ui.section(content, "claims:defaults", "Clan defaults", on ? "On" : "Off", on ? Ui.DONE : Ui.MUTED, closed).add(new ClanSettingsCard(config, state, actions));
     }
     /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */
     private JsonObject chooseEvent(JsonArray events)
@@ -207,7 +256,7 @@ public final class IroncladPanel extends PluginPanel
     {
         if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
         // A bank answer waiting to be sent goes first (user, 2026-11-27: it "showed at the bottom, not near the top").
-        renderBank(); content.add(bankContent);
+        content.add(bankContent);
         JsonArray events = state.events();
         if (events.size() == 0)
         {
@@ -224,9 +273,11 @@ public final class IroncladPanel extends PluginPanel
             // The view is rebuilt when the owed list or the bank switch changes.
             JsonArray schema = owed.deepCopy(); schema.add(bank.name());
             if (!schema.equals(precheckSchemas.get(selected)))
-            { precheckSchemas.put(selected, schema); precheckViews.put(selected, new PrecheckList(selected, owed, actions, state.feature("prechecks"), bank)); }
-            shownCard = new EventCard(chosen, Json.array(state.sync(), "claims"), items, actions, precheckViews.get(selected), state.feature("captain"), closed);
+            { precheckSchemas.put(selected, schema); precheckViews.put(selected, new PrecheckList(selected, owed, actions, state.feature("prechecks"), bank, items)); }
+            precheckViews.get(selected).bank(this.bank);
+            shownCard = new EventCard(chosen, Json.array(state.sync(), "claims"), items, actions, precheckViews.get(selected), state.feature("captain"), closed, memory);
             shownCard.live(live); content.add(shownCard);
         }
+        renderBank();
     }
 }

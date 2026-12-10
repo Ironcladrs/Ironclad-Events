@@ -6,43 +6,32 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
-import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import javax.swing.event.*;
 import net.runelite.client.game.ItemManager;
 
 /**
- * Build capped rows once per sync, grouped so each category has one heading. Searching only toggles
- * existing Swing rows locally.
- * Each row is the item picture beside the task; clicking the name opens the task, so a long list
- * carries no stack of identical buttons. Finished tasks say "Done" as well as turning grey.
+ * The task list (Proposal note 6): a search box, then each task as one row with its item picture, its
+ * name and Done or Open on the right, grouped under the site's headings. It starts with the first 12
+ * and "Show all N"; search always covers every task. Searching and Show all only hide or show rows the
+ * list already has, so neither rebuilds the panel.
  */
 public final class TaskList extends JPanel
 {
+    static final int FIRST = 12;
     private final List<JComponent> rows = new ArrayList<>();
     private final List<String> labels = new ArrayList<>();
-    private final List<Boolean> finished = new ArrayList<>();
     private final List<JComponent> headings = new ArrayList<>();
     private final List<Integer> headingOf = new ArrayList<>();
-    private String show = "open";
+    private final JButton more;
+    private final JLabel matches = Ui.muted("", Ui.WIDTH);
+    private boolean all;
     private String query = "";
     public TaskList(JsonArray tasks, ItemManager items)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(Component.LEFT_ALIGNMENT);
-        // Open / Done / All, then a search box: the list starts on what is left to do.
-        JToggleButton open = chip("Open"), done = chip("Done"), all = chip("All");
-        ButtonGroup group = new ButtonGroup(); group.add(open); group.add(done); group.add(all); open.setSelected(true);
-        JPanel chips = new JPanel(new GridLayout(1, 3, 4, 0)); chips.setOpaque(false); chips.add(open); chips.add(done); chips.add(all); add(Ui.fit(chips));
-        open.addActionListener(e -> { show = "open"; filter(); }); done.addActionListener(e -> { show = "done"; filter(); }); all.addActionListener(e -> { show = "all"; filter(); });
-        Ui.gap(this, 4);
         JTextField search = new JTextField(); search.setToolTipText("Search by task, boss, item or activity");
-        // Hint inside the empty box (RuneLite's look is FlatLaf, which draws it).
-        search.putClientProperty("JTextField.placeholderText", "Boss, item or activity"); search.getAccessibleContext().setAccessibleName("Search tasks");
-        search.setBackground(ColorScheme.DARKER_GRAY_COLOR); search.setForeground(Color.WHITE); search.setCaretColor(Color.WHITE);
-        search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ColorScheme.MEDIUM_GRAY_COLOR), BorderFactory.createEmptyBorder(3, 5, 3, 5)));
-        JPanel find = new JPanel(new BorderLayout(6, 0)); find.setOpaque(false);
-        JLabel label = new JLabel("Search"); label.setFont(FontManager.getRunescapeSmallFont()); label.setForeground(Ui.MUTED); label.setLabelFor(search);
-        find.add(label, BorderLayout.WEST); find.add(search, BorderLayout.CENTER); add(Ui.fit(find)); Ui.gap(this, 2);
+        add(Ui.searchBox(search, "Search tasks")); add(matches); Ui.gap(this, 4);
         String category = null; int count = 0;
         for (JsonObject task : byCategory(tasks))
         {
@@ -54,38 +43,36 @@ public final class TaskList extends JPanel
                 if (!category.isEmpty())
                 {
                     JLabel title = new JLabel(Ui.plain(category)); title.setFont(FontManager.getRunescapeSmallFont()); title.setForeground(Ui.GOLD);
-                    title.setBorder(BorderFactory.createEmptyBorder(8, 0, 2, 0)); title.setAlignmentX(Component.LEFT_ALIGNMENT); add(title); headings.add(title);
+                    title.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0)); title.setAlignmentX(Component.LEFT_ALIGNMENT); add(title); headings.add(title);
                 }
             }
             String title = Json.text(task, "label"); boolean isDone = Json.flag(task, "done");
-            JPanel row = new JPanel(new BorderLayout(6, 0)); row.setOpaque(false); row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
-            JLabel picture = icon(task, items);
-            JLabel state = new JLabel(new Ui.StateDot(isDone)); state.setVerticalAlignment(SwingConstants.TOP); state.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
-            JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0)); left.setOpaque(false); left.add(state); if (picture != null) { left.add(picture); }
-            row.add(left, BorderLayout.WEST);
-            int width = picture == null ? 140 : 105;
-            JLabel name = Ui.linked(Ui.text(title, width), Json.text(task, "url")); name.setForeground(isDone ? Ui.MUTED : Color.WHITE);
+            JPanel row = new JPanel(new BorderLayout(6, 0)); row.setOpaque(false); row.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+            row.add(icon(task, items), BorderLayout.WEST);
+            JLabel name = Ui.linked(Ui.text(title, 118), Json.text(task, "url")); name.setForeground(isDone ? Ui.MUTED : Color.WHITE);
             row.add(name, BorderLayout.CENTER);
             String progress = Json.text(task, "progressText"), shortText = shortProgress(progress);
-            if (!shortText.isEmpty())
-            {
-                JLabel value = new JLabel(shortText); value.setFont(FontManager.getRunescapeSmallFont()); value.setForeground(isDone ? Ui.GOOD : Ui.MUTED);
-                value.setVerticalAlignment(SwingConstants.TOP); value.setToolTipText(Ui.plain(progress)); row.add(value, BorderLayout.EAST);
-            }
+            JLabel value = new JLabel(isDone ? "Done" : shortText.isEmpty() ? "Open" : shortText); value.setFont(FontManager.getRunescapeSmallFont());
+            value.setForeground(isDone ? Ui.DONE : Ui.MUTED); value.setToolTipText(progress.isEmpty() ? null : Ui.plain(progress)); row.add(value, BorderLayout.EAST);
             Ui.fit(row);
             JComponent wrapped = row;
-            if (shortText.isEmpty() && !progress.isEmpty())
-            { JPanel stack = Ui.column(); stack.setOpaque(false); stack.add(row); JLabel more = Ui.muted(progress, Ui.WIDTH - 20); more.setBorder(BorderFactory.createEmptyBorder(0, 20, 2, 0)); stack.add(more); wrapped = Ui.fit(stack); }
-            // What counts for it, in the staff's own words (2026-11-27: "show what is accepted").
+            JPanel stack = null;
+            if (shortText.isEmpty() && !progress.isEmpty() && !isDone)
+            { stack = Ui.column(); stack.setOpaque(false); stack.add(row); JLabel line = Ui.muted(progress, Ui.WIDTH - 26); line.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0)); stack.add(line); }
+            // What counts for it, in the staff's own words (2026-11-27: "show what is accepted"), cut to the first three
+            // so a raid's dozen uniques doesn't fill the list (2026-12-09); the full list is in the tooltip and the search.
             String accepts = Json.text(task, "accepts");
             if (!accepts.isEmpty())
             {
-                JPanel stack = Ui.column(); stack.setOpaque(false); stack.add(wrapped);
-                JLabel counts = Ui.muted("Counts: " + accepts, Ui.WIDTH - 20); counts.setBorder(BorderFactory.createEmptyBorder(0, 20, 2, 0)); stack.add(counts);
-                wrapped = Ui.fit(stack);
+                if (stack == null) { stack = Ui.column(); stack.setOpaque(false); stack.add(row); }
+                JLabel counts = Ui.muted("Counts: " + shortCounts(accepts), Ui.WIDTH - 26); counts.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0));
+                counts.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>"); stack.add(counts);
             }
-            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search"))); finished.add(isDone); headingOf.add(headings.size() - 1); add(wrapped);
+            if (stack != null) { wrapped = Ui.fit(stack); }
+            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); add(wrapped);
         }
+        more = Ui.textLink("Show all " + rows.size(), () -> { all = !all; filter(); });
+        add(more);
         search.getDocument().addDocumentListener(new DocumentListener()
         {
             @Override public void insertUpdate(DocumentEvent e) { query = Json.norm(search.getText()); filter(); }
@@ -93,6 +80,13 @@ public final class TaskList extends JPanel
             @Override public void changedUpdate(DocumentEvent e) { query = Json.norm(search.getText()); filter(); }
         });
         filter();
+    }
+    /** "a, b, c, d, e" → "a, b, c and 2 more"; three or fewer stay whole. */
+    static String shortCounts(String accepts)
+    {
+        String[] parts = accepts.split(",\\s*");
+        if (parts.length <= 3) { return accepts; }
+        return parts[0] + ", " + parts[1] + ", " + parts[2] + " and " + (parts.length - 3) + " more";
     }
     /** "your team 3 of 10" → "3/10"; anything else stays as a line under the task. */
     static String shortProgress(String text)
@@ -103,29 +97,22 @@ public final class TaskList extends JPanel
     private void filter()
     {
         boolean[] headingUsed = new boolean[headings.size()];
+        int matched = 0, shown = 0;
         for (int i = 0; i < rows.size(); i++)
         {
-            boolean visible = labels.get(i).contains(query) && (show.equals("all") || show.equals("done") == finished.get(i));
+            boolean match = labels.get(i).contains(query);
+            if (match) { matched++; }
+            boolean visible = match && (!query.isEmpty() || all || shown < FIRST);
+            if (visible) { shown++; }
             rows.get(i).setVisible(visible); if (visible && headingOf.get(i) >= 0) { headingUsed[headingOf.get(i)] = true; }
         }
         for (int h = 0; h < headings.size(); h++) { headings.get(h).setVisible(headingUsed[h]); }
+        more.setVisible(query.isEmpty() && rows.size() > FIRST);
+        more.setText("<html><u>" + (all ? "Show fewer" : "Show all " + rows.size()) + "</u></html>");
+        matches.setVisible(!query.isEmpty());
+        if (!query.isEmpty())
+        { matches.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + (matched == 0 ? "No task matches" : matched + " of " + rows.size() + " match") + "</body></html>"); }
         revalidate(); repaint();
-    }
-    private static JToggleButton chip(String text)
-    {
-        JToggleButton chip = new JToggleButton(text); chip.setFocusPainted(false); chip.setContentAreaFilled(false); chip.setOpaque(true);
-        chip.setFont(FontManager.getRunescapeSmallFont()); chip.setForeground(Color.WHITE); chip.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        // A gold underline and bold text mark the chosen filter: RuneLite's look paints over a toggle's
-        // background, so a background shade alone didn't show (2026-11-27), as on the Event / My claims tabs.
-        Runnable paint = () -> {
-            boolean on = chip.isSelected();
-            chip.setBackground(on ? ColorScheme.MEDIUM_GRAY_COLOR : ColorScheme.DARKER_GRAY_COLOR); chip.setForeground(on ? Color.WHITE : Ui.MUTED);
-            chip.setFont(on ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
-            chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, on ? Ui.GOLD : ColorScheme.DARKER_GRAY_COLOR), BorderFactory.createEmptyBorder(4, 4, 2, 4)));
-            chip.getAccessibleContext().setAccessibleName(chip.getText() + (on ? ", chosen" : ""));
-        };
-        chip.addItemListener(e -> paint.run()); paint.run(); return chip;
     }
     /** One heading per category, in the order each category first appears; tasks keep their order inside it. */
     /** The site's own grouping (board, region, rope, column, level, floor), or the category before it sent one. */
@@ -137,16 +124,12 @@ public final class TaskList extends JPanel
         { if (value.isJsonObject()) { JsonObject task = value.getAsJsonObject(); groups.computeIfAbsent(heading(task), key -> new ArrayList<>()).add(task); } }
         List<JsonObject> result = new ArrayList<>(); groups.values().forEach(result::addAll); return result;
     }
+    /** A 20 px slot with the task's item picture, empty when it has none, so the names line up. */
     private static JLabel icon(JsonObject task, ItemManager items)
     {
-        JsonArray ids = Json.array(task, "itemIds");
-        if (items == null || ids.size() == 0 || !ids.get(0).isJsonPrimitive()) { return null; }
-        try
-        {
-            int id = ids.get(0).getAsInt(); if (id <= 0 || id >= 100000) { return null; }
-            JLabel label = new JLabel(); label.setPreferredSize(new Dimension(36, 32)); label.setVerticalAlignment(SwingConstants.TOP);
-            items.getImage(id).addTo(label); return label;
-        }
-        catch (RuntimeException ignored) { return null; /* Optional sprite. */ }
+        // The item, else the skill an XP or minigame task is about ("Crafting XP").
+        int id = Pics.firstItem(task);
+        Icon picture = id > 0 ? Pics.item(id, 20) : Pics.skillIn(Json.text(task, "label") + " " + Json.text(task, "metric"), 20);
+        return Pics.label(picture, 20, 20);
     }
 }

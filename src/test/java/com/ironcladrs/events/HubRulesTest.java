@@ -129,6 +129,8 @@ public class HubRulesTest
         {
             assertFalse(key + ": the clan copy never writes an upload switch", Arrays.asList(IroncladEventsConfig.UPLOAD_KEYS).contains(key));
             assertNotEquals("the clan copy never writes Connect", "connect", key);
+            // What a screenshot shows beyond the game is the member's own choice (2026-12-08).
+            assertFalse(key + ": the clan copy never changes what a screenshot shows", Arrays.asList("screenshotFrame", "hidePrivateMessages").contains(key));
         }
         // The clan preset narrows; it is never read for an upload switch (audit SEC-1, PK loot).
         List<String> found = new ArrayList<>();

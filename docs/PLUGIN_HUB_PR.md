@@ -20,7 +20,29 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
-## 1.1.7 update PR (draft)
+## 1.1.8 update PR (draft)
+
+**Title:** `Update Ironclad Events to 1.1.8`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: no new upload.
+
+**Description:**
+
+> Update to 1.1.8 (`docs/audits/2026-12-10.md`). No new dependencies, URLs, menu actions, client scripts
+> or uploads.
+>
+> - **Side panel redesign.** Game pictures through ItemManager, SpriteManager and SkillIconManager, an event
+>   board grid with search, claims grouped by event, and tidier event, team and progress views.
+> - **Include RuneLite window** (on by default, a personal setting). Screenshots the member already chose to
+>   send now include RuneLite's window, using RuneLite's `ImageCapture.addClientFrame` as the Screenshot
+>   plugin's Include client frame does. The setting says the title bar can show the display name and that
+>   any open side panel is in the picture; members can turn it off.
+>
+> Tested in game by the owner.
+>
+> Generated-by: Claude Code
+
+## 1.1.7 update PR
 
 **Title:** `Update Ironclad Events to 1.1.7`
 
