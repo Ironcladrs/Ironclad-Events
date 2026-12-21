@@ -1,5 +1,8 @@
 # Automated validation — 2026-11-17
 
+> **A record of past runs, not the current state.** The plugin has been live since
+> 2026-11-28; checks for each later release are in `docs/audits/`.
+
 Development validation only. No agent logged into or played RuneScape. No production deploy, real Discord relay or Plugin Hub submission occurred.
 
 | Check | Observed result |

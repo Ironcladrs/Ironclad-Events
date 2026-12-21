@@ -1,5 +1,9 @@
 # Implementation and acceptance tracker
 
+> **Written before release (2026-11-17).** The plugin has been live on the Plugin Hub
+> since 2026-11-28; `docs/PLUGIN_HUB_PR.md` lists every update. Kept as the record of
+> what was built when.
+
 Implemented across the public plugin, bot and website checkouts on 2026-11-17. This replaces the earlier scaffold status. These are **development changes**, not a Plugin Hub release or production deployment. Automatic checks and the owner’s in-game acceptance are separate gates.
 
 | Step | Development implementation |
