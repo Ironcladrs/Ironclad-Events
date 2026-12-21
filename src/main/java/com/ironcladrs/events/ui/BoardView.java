@@ -52,7 +52,7 @@ final class BoardView extends JPanel
         List<JsonObject> onBoard = new ArrayList<>(); JsonArray boardTasks = new JsonArray();
         long id = Json.number(board, "id", -1);
         for (JsonElement t : tasks) { if (t.isJsonObject() && Json.number(t.getAsJsonObject(), "board", -2) == id) { onBoard.add(t.getAsJsonObject()); boardTasks.add(t); } }
-        if (list) { add(new TaskList(boardTasks, items)); }
+        if (list) { add(new TaskList(boardTasks, items, memory, key)); }
         else
         {
             int remembered = parse(memory.get(key + "pick"));

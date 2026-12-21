@@ -132,7 +132,7 @@ public final class EventCard extends JPanel
             {
                 // Domination's territories are its tasks: under the kingdoms they're the full searchable list.
                 JPanel body = Ui.section(this, key + "tasks", areas.size() > 0 ? "All territories" : "Tasks", done + " of " + tasks.size() + " done", closed);
-                body.add(new TaskList(tasks, items));
+                body.add(new TaskList(tasks, items, memory, key));
                 Ui.gap(body, 6); Ui.textLink(body, "Open board on site", Json.text(event, "url"));
             }
         }

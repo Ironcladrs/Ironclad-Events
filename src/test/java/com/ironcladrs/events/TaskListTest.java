@@ -54,4 +54,57 @@ public class TaskListTest
         search.setText("rooftop"); assertEquals(Arrays.asList("Agility laps"), visibleTitles(list, list, titles));
         search.setText(""); assertEquals(3, visibleTitles(list, list, titles).size());
     }
+
+    /** Owner, 2026-12-20: done tasks sit below the open ones under each heading. */
+    @Test public void doneTasksComeAfterOpenOnesInsideEachHeading()
+    {
+        JsonArray tasks = new JsonArray();
+        tasks.add(Json.obj("category", "Boss", "label", "Kraken", "done", true));
+        tasks.add(Json.obj("category", "Skill", "label", "Agility", "done", true));
+        tasks.add(Json.obj("category", "Boss", "label", "Zulrah"));
+        tasks.add(Json.obj("category", "Boss", "label", "Vorkath", "done", true));
+        tasks.add(Json.obj("category", "Boss", "label", "Hydra"));
+        tasks.add(Json.obj("category", "Skill", "label", "Mining"));
+        List<String> order = new ArrayList<>();
+        for (JsonObject task : TaskList.byCategory(tasks)) { order.add(Json.text(task, "label")); }
+        assertEquals(Arrays.asList("Zulrah", "Hydra", "Kraken", "Vorkath", "Mining", "Agility"), order);
+    }
+
+    private static javax.swing.JButton button(java.awt.Container at, String text)
+    {
+        for (java.awt.Component c : at.getComponents())
+        {
+            if (c instanceof javax.swing.JButton && ((javax.swing.JButton) c).getText().contains(text)) { return (javax.swing.JButton) c; }
+            if (c instanceof java.awt.Container) { javax.swing.JButton b = button((java.awt.Container) c, text); if (b != null) { return b; } }
+        }
+        return null;
+    }
+
+    /** Owner, 2026-12-20: a switch that hides done tasks, kept in the panel's memory so a sync keeps it. */
+    @Test public void hideDoneTakesDoneTasksOutAndSurvivesARebuild()
+    {
+        JsonArray tasks = new JsonArray();
+        tasks.add(Json.obj("category", "Boss", "label", "Kraken", "done", true));
+        tasks.add(Json.obj("category", "Boss", "label", "Zulrah"));
+        Set<String> titles = new HashSet<>(Arrays.asList("Kraken", "Zulrah"));
+        Map<String, String> memory = new HashMap<>();
+        TaskList list = new TaskList(tasks, null, memory, "e1:");
+        assertEquals(2, visibleTitles(list, list, titles).size());
+        button(list, "Hide done (1)").doClick();
+        assertEquals(Arrays.asList("Zulrah"), visibleTitles(list, list, titles));
+        box(list).setText("kraken"); assertTrue(visibleTitles(list, list, titles).isEmpty());
+        TaskList again = new TaskList(tasks, null, memory, "e1:");
+        assertEquals(Arrays.asList("Zulrah"), visibleTitles(again, again, titles));
+        button(again, "Show done (1)").doClick();
+        assertEquals(2, visibleTitles(again, again, titles).size());
+        assertNull("another event keeps its own choice", button(new TaskList(tasks, null, memory, "e2:"), "Show done"));
+    }
+
+    /** No done tasks: no switch. */
+    @Test public void noSwitchWhenNothingIsDone()
+    {
+        JsonArray tasks = new JsonArray(); tasks.add(Json.obj("category", "Boss", "label", "Zulrah"));
+        TaskList list = new TaskList(tasks, null);
+        javax.swing.JButton b = button(list, "done"); assertTrue(b == null || !b.isVisible());
+    }
 }

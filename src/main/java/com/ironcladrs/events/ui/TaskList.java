@@ -13,8 +13,10 @@ import net.runelite.client.game.ItemManager;
 /**
  * The task list (Proposal note 6): a search box, then each task as one row with its item picture, its
  * name and Done or Open on the right, grouped under the site's headings. It starts with the first 12
- * and "Show all N"; search always covers every task. Searching and Show all only hide or show rows the
- * list already has, so neither rebuilds the panel.
+ * and "Show all N"; search always covers every task. Under each heading open tasks come first and done
+ * ones after them (2026-12-20), and "Hide done" takes the done ones out of the list and the search; that
+ * choice lives in the panel's `memory`, so a sync keeps it. Searching, Show all and Hide done only hide or
+ * show rows the list already has, so none of them rebuilds the panel.
  */
 public final class TaskList extends JPanel
 {
@@ -23,15 +25,26 @@ public final class TaskList extends JPanel
     private final List<String> labels = new ArrayList<>();
     private final List<JComponent> headings = new ArrayList<>();
     private final List<Integer> headingOf = new ArrayList<>();
+    private final List<Boolean> doneRows = new ArrayList<>();
     private final JButton more;
+    private final JButton hideDoneLink;
+    private final JLabel allDone = Ui.muted("Every task is done.", Ui.WIDTH);
+    private final Map<String, String> memory;
+    private final String hideKey;
+    private int doneCount;
     private final JLabel matches = Ui.muted("", Ui.WIDTH);
     private boolean all;
     private String query = "";
-    public TaskList(JsonArray tasks, ItemManager items)
+    public TaskList(JsonArray tasks, ItemManager items) { this(tasks, items, new HashMap<>(), ""); }
+    /** `memory` and `key` are the event card's: Hide done is kept under `key + "hideDone"`. */
+    public TaskList(JsonArray tasks, ItemManager items, Map<String, String> memory, String key)
     {
+        this.memory = memory; this.hideKey = key + "hideDone";
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(Component.LEFT_ALIGNMENT);
         JTextField search = new JTextField(); search.setToolTipText("Search by task, boss, item or activity");
-        add(Ui.searchBox(search, "Search tasks")); add(matches); Ui.gap(this, 4);
+        add(Ui.searchBox(search, "Search tasks"));
+        hideDoneLink = Ui.textLink("Hide done", () -> { if (hidingDone()) { memory.remove(hideKey); } else { memory.put(hideKey, "1"); } filter(); });
+        add(hideDoneLink); add(matches); add(allDone); Ui.gap(this, 4);
         String category = null; int count = 0;
         for (JsonObject task : byCategory(tasks))
         {
@@ -69,9 +82,9 @@ public final class TaskList extends JPanel
                 counts.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>"); stack.add(counts);
             }
             if (stack != null) { wrapped = Ui.fit(stack); }
-            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); add(wrapped);
+            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); doneRows.add(isDone); if (isDone) { doneCount++; } add(wrapped);
         }
-        more = Ui.textLink("Show all " + rows.size(), () -> { all = !all; filter(); });
+        more = Ui.textLink("Show all", () -> { all = !all; filter(); });
         add(more);
         search.getDocument().addDocumentListener(new DocumentListener()
         {
@@ -94,35 +107,52 @@ public final class TaskList extends JPanel
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:your team |you )?([\\d,]+) of ([\\d,]+)$").matcher(text == null ? "" : text.trim());
         return m.find() ? m.group(1) + "/" + m.group(2) : "";
     }
+    private boolean hidingDone() { return memory.containsKey(hideKey); }
     private void filter()
     {
+        boolean hide = hidingDone() && doneCount > 0;
         boolean[] headingUsed = new boolean[headings.size()];
-        int matched = 0, shown = 0;
+        int matched = 0, shown = 0, listed = 0;
         for (int i = 0; i < rows.size(); i++)
         {
-            boolean match = labels.get(i).contains(query);
+            boolean kept = !(hide && doneRows.get(i));
+            if (kept) { listed++; }
+            boolean match = kept && labels.get(i).contains(query);
             if (match) { matched++; }
             boolean visible = match && (!query.isEmpty() || all || shown < FIRST);
             if (visible) { shown++; }
             rows.get(i).setVisible(visible); if (visible && headingOf.get(i) >= 0) { headingUsed[headingOf.get(i)] = true; }
         }
         for (int h = 0; h < headings.size(); h++) { headings.get(h).setVisible(headingUsed[h]); }
-        more.setVisible(query.isEmpty() && rows.size() > FIRST);
-        more.setText("<html><u>" + (all ? "Show fewer" : "Show all " + rows.size()) + "</u></html>");
+        String toggle = hide ? "Show done (" + doneCount + ")" : "Hide done (" + doneCount + ")";
+        hideDoneLink.setVisible(doneCount > 0); hideDoneLink.setText("<html><u>" + toggle + "</u></html>"); hideDoneLink.getAccessibleContext().setAccessibleName(toggle);
+        allDone.setVisible(hide && listed == 0);
+        more.setVisible(query.isEmpty() && listed > FIRST);
+        more.setText("<html><u>" + (all ? "Show fewer" : "Show all " + listed) + "</u></html>");
         matches.setVisible(!query.isEmpty());
         if (!query.isEmpty())
-        { matches.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + (matched == 0 ? "No task matches" : matched + " of " + rows.size() + " match") + "</body></html>"); }
+        { matches.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + (matched == 0 ? "No task matches" : matched + " of " + listed + " match") + (hide ? " (done tasks hidden)" : "") + "</body></html>"); }
         revalidate(); repaint();
     }
-    /** One heading per category, in the order each category first appears; tasks keep their order inside it. */
     /** The site's own grouping (board, region, rope, column, level, floor), or the category before it sent one. */
     public static String heading(JsonObject task) { String group = Json.text(task, "group"); return group.isEmpty() ? Json.text(task, "category") : group; }
+    /**
+     * One heading per category, in the order each category first appears. Inside a heading the open tasks
+     * come first and the done ones after them, each in the site's order.
+     */
     public static List<JsonObject> byCategory(JsonArray tasks)
     {
-        Map<String, List<JsonObject>> groups = new LinkedHashMap<>();
+        Map<String, List<JsonObject>> open = new LinkedHashMap<>(), done = new HashMap<>();
         for (JsonElement value : tasks)
-        { if (value.isJsonObject()) { JsonObject task = value.getAsJsonObject(); groups.computeIfAbsent(heading(task), key -> new ArrayList<>()).add(task); } }
-        List<JsonObject> result = new ArrayList<>(); groups.values().forEach(result::addAll); return result;
+        {
+            if (!value.isJsonObject()) { continue; }
+            JsonObject task = value.getAsJsonObject(); String heading = heading(task);
+            open.computeIfAbsent(heading, key -> new ArrayList<>());
+            (Json.flag(task, "done") ? done.computeIfAbsent(heading, key -> new ArrayList<>()) : open.get(heading)).add(task);
+        }
+        List<JsonObject> result = new ArrayList<>();
+        for (Map.Entry<String, List<JsonObject>> group : open.entrySet()) { result.addAll(group.getValue()); result.addAll(done.getOrDefault(group.getKey(), Collections.emptyList())); }
+        return result;
     }
     /** A 20 px slot with the task's item picture, empty when it has none, so the names line up. */
     private static JLabel icon(JsonObject task, ItemManager items)
