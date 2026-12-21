@@ -204,7 +204,7 @@ public interface IroncladEventsConfig extends Config
     default boolean bankPrechecks() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = eventsSection, keyName = "liveProgress", name = "Live event progress", position = 1,
-        description = "During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man.")
+        description = "During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. It counts for your event at once; Wise Old Man checks it about a day later, and a total that was too high is taken back.")
     default boolean liveProgress() { return false; }
 
     // ── 5. Account sync ──────────────────────────────────────────────────────
