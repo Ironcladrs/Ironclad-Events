@@ -20,7 +20,26 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
-## 1.1.8 update PR (draft)
+## 1.1.9 update PR
+
+**Title:** `Update Ironclad Events to 1.1.9`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.9 (`docs/audits/2026-12-20.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **Task list: done tasks last, and a Hide done switch.** Inside the plugin's own side panel, done tasks
+>   now sit after open ones under each heading, and a "Hide done" link takes them out of the list. It only
+>   orders and hides rows in this plugin's panel; nothing in the client, menus or network changes.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
+## 1.1.8 update PR
 
 **Title:** `Update Ironclad Events to 1.1.8`
 
