@@ -5,8 +5,6 @@ import com.ironcladrs.events.sync.SyncService;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryUsage;
 import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,8 +31,8 @@ import net.runelite.client.util.ImageCapture;
  * Include RuneLite window (off by default) draws RuneLite's own window around the game
  * picture with ImageCapture.addClientFrame, as the Screenshot plugin's "Include client frame" does.
  * Running out of memory while RuneLite draws a frame takes the GPU plugin (117 HD) down with it, because
- * DrawManager only catches exceptions (2026-12-23). So nothing large is allocated on that thread here, and
- * no frame is asked for when the heap is nearly full: the upload then goes without a picture.
+ * DrawManager only catches exceptions (2026-12-23). So nothing large is allocated on that thread here; if
+ * memory runs out on the work thread, the upload goes without a picture.
  */
 @Slf4j
 @Singleton
@@ -48,15 +46,11 @@ public class Screenshots
     @Inject private PlayerGuard guard;
     @Inject private SyncService sync;
     @Inject private com.ironcladrs.events.IroncladEventsConfig config;
-    /** Free heap below which no picture is taken, whatever the window size. */
-    static final long MIN_FREE = 64L << 20;
     private int pending;
     private final List<Capture> captures = new ArrayList<>();
     public void capture(Consumer<byte[]> callback)
     {
         if (pending >= 3 || guard.identity() == null) { callback.accept(null); return; }
-        if (!roomFor(client.getCanvasWidth(), client.getCanvasHeight(), freeHeap()))
-        { log.debug("Screenshot skipped: RuneLite is nearly out of memory"); callback.accept(null); return; }
         long generation = guard.generation(); pending++;
         Capture capture = new Capture(generation, callback); captures.add(capture);
         capture.timeout = work.schedule(() -> clientThread.invoke(() -> finish(capture, null)), 5);
@@ -106,15 +100,6 @@ public class Screenshots
         try { BufferedImage framed = imageCapture.addClientFrame(game); return framed != null ? framed : game; }
         catch (RuntimeException | OutOfMemoryError ex) { return game; }
     }
-    /** Heap still available, counting what the JVM may yet grow to. */
-    private static long freeHeap()
-    {
-        MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
-        return heap.getMax() < 0 ? Long.MAX_VALUE : heap.getMax() - heap.getUsed(); // -1: the JVM names no limit.
-    }
-    /** Room for the frame, the window drawn around it and the shrunk copy, at 4 bytes a pixel each. */
-    static boolean roomFor(int width, int height, long free)
-    { return free >= Math.max(MIN_FREE, 12L * Math.max(0, width) * Math.max(0, height)); }
     private static final class Capture
     {
         final long generation; final Consumer<byte[]> callback; final AtomicBoolean done = new AtomicBoolean();

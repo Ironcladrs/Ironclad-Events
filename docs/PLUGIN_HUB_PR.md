@@ -20,6 +20,26 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.10 update PR
+
+**Title:** `Update Ironclad Events to 1.1.10`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.10 (`docs/audits/2026-12-23.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **Screenshots use less memory.** The plugin copied the whole frame a second time inside the DrawManager
+>   listener. With the heap nearly full that threw an OutOfMemoryError into the GPU plugin's draw call, and
+>   117 HD shut down. It now uses the frame DrawManager hands it and encodes it on its own worker thread, as
+>   before; running out of memory there loses the picture, not the upload.
+>
+> Not yet tested in game; covered by new unit tests, and the Hub rules test passes.
+>
+> Generated-by: Claude Code
+
 ## 1.1.9 update PR
 
 **Title:** `Update Ironclad Events to 1.1.9`

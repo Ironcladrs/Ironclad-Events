@@ -69,7 +69,7 @@ public class HubRulesTest
     {
         none("Hub: no reflection, JNI/JNA, Unsafe, processes, class loading, code generation or Java serialization",
             hits(Pattern.compile("java\\.lang\\.reflect|getDeclaredField|getDeclaredMethod|\\.setAccessible\\(|Class\\.forName|ClassLoader|com\\.sun\\.jna|System\\.load|"
-                + "sun\\.misc|Unsafe|ProcessBuilder|Runtime\\.getRuntime|javax\\.script|javax\\.tools|ObjectInputStream|ObjectOutputStream|implements .*Serializable"), true, f -> true));
+                + "sun\\.misc|Unsafe|ProcessBuilder|Runtime\\.getRuntime|java\\.lang\\.management|System\\.getenv|KeyboardFocusManager|java\\.awt\\.Robot|javax\\.script|javax\\.tools|ObjectInputStream|ObjectOutputStream|implements .*Serializable"), true, f -> true));
     }
     @Test public void runeLiteApiRules()
     {
