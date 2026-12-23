@@ -131,4 +131,28 @@ public class ScreenshotsTest
         broken.capture.capture(bytes -> sent[0] = bytes); broken.frameListener().accept(new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB));
         assertEquals(100, sentWidth(sent[0]));
     }
+
+    // ── Out of memory (117 HD shut down, 2026-12-23) ──
+    @Test public void runningOutOfMemoryLosesThePictureNotTheUpload() throws Exception
+    {
+        Rig window = new Rig(true, false, true); byte[][] sent = new byte[1][];
+        org.mockito.Mockito.when(window.window.addClientFrame(org.mockito.ArgumentMatchers.any())).thenThrow(new OutOfMemoryError("test"));
+        window.capture.capture(bytes -> sent[0] = bytes); window.frameListener().accept(new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB));
+        assertEquals("the game picture alone", 100, sentWidth(sent[0]));
+
+        // A frame that can't be read at all: nothing may escape into RuneLite's draw call.
+        java.awt.Image frame = org.mockito.Mockito.mock(java.awt.Image.class);
+        org.mockito.Mockito.when(frame.getWidth(null)).thenReturn(100).thenThrow(new OutOfMemoryError("test"));
+        org.mockito.Mockito.when(frame.getHeight(null)).thenReturn(50);
+        Rig broken = new Rig(true, false); int[] calls = new int[1];
+        broken.capture.capture(bytes -> { assertNull(bytes); calls[0]++; }); broken.frameListener().accept(frame);
+        assertEquals("delivered once, without a picture", 1, calls[0]);
+    }
+
+    @Test public void theFrameIsNotCopiedOnTheDrawThread() throws Exception
+    {
+        Rig rig = new Rig(true, false, true); BufferedImage game = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+        rig.capture.capture(bytes -> {}); rig.frameListener().accept(game);
+        org.mockito.Mockito.verify(rig.window).addClientFrame(org.mockito.ArgumentMatchers.same(game));
+    }
 }

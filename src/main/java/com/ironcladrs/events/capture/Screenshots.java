@@ -5,6 +5,8 @@ import com.ironcladrs.events.sync.SyncService;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
 import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +17,7 @@ import javax.imageio.*;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -29,7 +32,11 @@ import net.runelite.client.util.ImageCapture;
  * only a box this class hid is ever shown again, so nothing the game hid is revealed.
  * Include RuneLite window (off by default) draws RuneLite's own window around the game
  * picture with ImageCapture.addClientFrame, as the Screenshot plugin's "Include client frame" does.
+ * Running out of memory while RuneLite draws a frame takes the GPU plugin (117 HD) down with it, because
+ * DrawManager only catches exceptions (2026-12-23). So nothing large is allocated on that thread here, and
+ * no frame is asked for when the heap is nearly full: the upload then goes without a picture.
  */
+@Slf4j
 @Singleton
 public class Screenshots
 {
@@ -41,11 +48,15 @@ public class Screenshots
     @Inject private PlayerGuard guard;
     @Inject private SyncService sync;
     @Inject private com.ironcladrs.events.IroncladEventsConfig config;
+    /** Free heap below which no picture is taken, whatever the window size. */
+    static final long MIN_FREE = 64L << 20;
     private int pending;
     private final List<Capture> captures = new ArrayList<>();
     public void capture(Consumer<byte[]> callback)
     {
         if (pending >= 3 || guard.identity() == null) { callback.accept(null); return; }
+        if (!roomFor(client.getCanvasWidth(), client.getCanvasHeight(), freeHeap()))
+        { log.debug("Screenshot skipped: RuneLite is nearly out of memory"); callback.accept(null); return; }
         long generation = guard.generation(); pending++;
         Capture capture = new Capture(generation, callback); captures.add(capture);
         capture.timeout = work.schedule(() -> clientThread.invoke(() -> finish(capture, null)), 5);
@@ -56,12 +67,12 @@ public class Screenshots
         drawManager.requestNextFrameListener(frame -> {
             clientThread.invoke(() -> showPrivateMessages(capture));
             if (capture.done.get() || generation != guard.generation() || frame.getWidth(null) <= 0 || frame.getHeight(null) <= 0) { return; }
-            // DrawManager hands listeners a stable frame; copy before retaining it for background work.
-            BufferedImage copy = new BufferedImage(frame.getWidth(null), frame.getHeight(null), BufferedImage.TYPE_INT_RGB);
-            Graphics2D graphics = copy.createGraphics(); graphics.drawImage(frame, 0, 0, null); graphics.dispose();
+            // The frame is already RuneLite's own copy, made for listeners to use later from other threads
+            // (Hooks.screenshot, and the GPU plugins' screenshot()). It is shared with them: read it, never draw on it.
             work.execute(() -> {
                 byte[] result;
-                try { result = encode(withWindow ? withWindow(copy) : copy, limit, scale); } catch (Exception ex) { result = null; }
+                try { result = encode(withWindow ? withWindow(frame) : frame, limit, scale); }
+                catch (Exception | OutOfMemoryError ex) { log.debug("Screenshot failed", ex); result = null; }
                 final byte[] bytes = result;
                 clientThread.invoke(() -> {
                     finish(capture, bytes);
@@ -90,11 +101,20 @@ public class Screenshots
     }
     // Work thread, never the client thread or Swing's: RuneLite paints its window on Swing's thread and waits.
     // If that fails the game picture is sent alone, as before the setting existed.
-    private BufferedImage withWindow(BufferedImage game)
+    private Image withWindow(Image game)
     {
         try { BufferedImage framed = imageCapture.addClientFrame(game); return framed != null ? framed : game; }
-        catch (RuntimeException ex) { return game; }
+        catch (RuntimeException | OutOfMemoryError ex) { return game; }
     }
+    /** Heap still available, counting what the JVM may yet grow to. */
+    private static long freeHeap()
+    {
+        MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+        return heap.getMax() < 0 ? Long.MAX_VALUE : heap.getMax() - heap.getUsed(); // -1: the JVM names no limit.
+    }
+    /** Room for the frame, the window drawn around it and the shrunk copy, at 4 bytes a pixel each. */
+    static boolean roomFor(int width, int height, long free)
+    { return free >= Math.max(MIN_FREE, 12L * Math.max(0, width) * Math.max(0, height)); }
     private static final class Capture
     {
         final long generation; final Consumer<byte[]> callback; final AtomicBoolean done = new AtomicBoolean();
@@ -117,12 +137,12 @@ public class Screenshots
         Widget pms = client.getWidget(InterfaceID.PmChat.CONTAINER);
         if (pms != null) { pms.setHidden(false); }
     }
-    public static byte[] encode(BufferedImage input, int limit) throws java.io.IOException { return encode(input, limit, 100); }
+    public static byte[] encode(Image input, int limit) throws java.io.IOException { return encode(input, limit, 100); }
     /** JPEG at most `limit` bytes, shrunk to `percent` of the window first (Screenshot size). */
-    public static byte[] encode(BufferedImage input, int limit, int percent) throws java.io.IOException
+    public static byte[] encode(Image input, int limit, int percent) throws java.io.IOException
     {
-        int width = Math.max(1, Math.min(1600, input.getWidth() * Math.max(25, Math.min(100, percent)) / 100));
-        int height = Math.max(1, input.getHeight() * width / input.getWidth());
+        int width = Math.max(1, Math.min(1600, input.getWidth(null) * Math.max(25, Math.min(100, percent)) / 100));
+        int height = Math.max(1, input.getHeight(null) * width / input.getWidth(null));
         BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = scaled.createGraphics(); graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         graphics.drawImage(input, 0, 0, width, height, null); graphics.dispose();
