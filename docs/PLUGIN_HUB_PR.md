@@ -36,7 +36,7 @@ authors=cjlund9
 >   117 HD shut down. It now uses the frame DrawManager hands it and encodes it on its own worker thread, as
 >   before; running out of memory there loses the picture, not the upload.
 >
-> Not yet tested in game; covered by new unit tests, and the Hub rules test passes.
+> Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
 > Generated-by: Claude Code
 
