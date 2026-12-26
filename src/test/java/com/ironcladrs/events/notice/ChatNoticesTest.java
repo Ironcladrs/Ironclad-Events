@@ -64,4 +64,15 @@ public class ChatNoticesTest
         enabled = false; notices.tick(start.plusSeconds(60)); enabled = true; notices.tick(start.plusSeconds(120));
         assertEquals(Collections.singletonList("<col=3dffbb>Ironclad: one.</col>"), posted());
     }
+    /** The site tells a member once when they look ready for a PvM rank (2026-12-26) */
+    @Test public void aRankAlertIsOneFixedLine() throws Exception
+    {
+        inject("notifier", mock(net.runelite.client.Notifier.class));
+        notices.accept(new com.google.gson.JsonArray());
+        com.google.gson.JsonArray list = new com.google.gson.JsonArray(); com.google.gson.JsonObject notice = new com.google.gson.JsonObject();
+        notice.addProperty("id", "41"); notice.addProperty("kind", "rank_ready"); notice.addProperty("label", "PvM Elite");
+        notice.addProperty("title", "You look ready for PvM Elite"); list.add(notice);
+        notices.accept(list); notices.accept(list);
+        assertEquals(Collections.singletonList("<col=3dffbb>Ironclad: you look ready for PvM Elite. Staff check it on Rank Review.</col>"), posted());
+    }
 }

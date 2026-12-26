@@ -81,10 +81,11 @@ public class ChatNotices
                 case "claim_denied": line(item + " for " + label + " was denied: " + reason); break;
                 case "precheck_passed": line("precheck \"" + label + "\" passed."); break;
                 case "precheck_needs_review": line("precheck \"" + label + "\" needs a staff look."); break;
+                case "rank_ready": line("you look ready for " + label + ". Staff check it on Rank Review."); break;
                 case "progress_mismatch": line("WOM hasn't caught up; log out to the lobby to update the hiscores."); break;
                 default: break;
             }
-            if (config.desktopNotices() && Arrays.asList("event_starting", "event_started", "door_open", "priority_changed", "claim_approved", "claim_denied", "pb_approved", "pb_denied").contains(kind))
+            if (config.desktopNotices() && Arrays.asList("event_starting", "event_started", "door_open", "priority_changed", "claim_approved", "claim_denied", "pb_approved", "pb_denied", "rank_ready").contains(kind))
             { notifier.notify("Ironclad: " + kind.replace('_', ' ') + (label.isEmpty() ? "" : " · " + label)); }
         }
         initialized = true;
