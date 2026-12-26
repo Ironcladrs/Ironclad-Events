@@ -73,6 +73,6 @@ public class ChatNoticesTest
         notice.addProperty("id", "41"); notice.addProperty("kind", "rank_ready"); notice.addProperty("label", "PvM Elite");
         notice.addProperty("title", "You look ready for PvM Elite"); list.add(notice);
         notices.accept(list); notices.accept(list);
-        assertEquals(Collections.singletonList("<col=3dffbb>Ironclad: you look ready for PvM Elite. Staff check it on Rank Review.</col>"), posted());
+        assertEquals(Collections.singletonList("<col=3dffbb>Ironclad: you look ready for PvM Elite. Open a ticket in Discord to get the role.</col>"), posted());
     }
 }

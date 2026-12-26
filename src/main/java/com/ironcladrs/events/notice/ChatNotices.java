@@ -81,7 +81,7 @@ public class ChatNotices
                 case "claim_denied": line(item + " for " + label + " was denied: " + reason); break;
                 case "precheck_passed": line("precheck \"" + label + "\" passed."); break;
                 case "precheck_needs_review": line("precheck \"" + label + "\" needs a staff look."); break;
-                case "rank_ready": line("you look ready for " + label + ". Staff check it on Rank Review."); break;
+                case "rank_ready": line("you look ready for " + label + ". Open a ticket in Discord to get the role."); break;
                 case "progress_mismatch": line("WOM hasn't caught up; log out to the lobby to update the hiscores."); break;
                 default: break;
             }
