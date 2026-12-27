@@ -208,6 +208,14 @@ public final class IroncladPanel extends PluginPanel
     private void renderMine()
     {
         if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
+        // My ranks first, open while a rank is ready to ask for (user, 2026-12-27).
+        JsonObject ranks = Json.object(state.sync(), "ranks");
+        if (ranks.has("ranks"))
+        {
+            int ready = RanksCard.ready(ranks);
+            if (closed.add("seen:claims:ranks") && ready == 0) { closed.add("claims:ranks"); }
+            Ui.section(content, "claims:ranks", "My ranks", ready > 0 ? ready + " ready" : null, ready > 0 ? Ui.DONE : Ui.MUTED, closed).add(new RanksCard(ranks));
+        }
         content.add(new ClaimsList(Json.array(state.sync(), "claims"), state.events(), -1, 25, closed));
         // Clan defaults at the bottom, folded until opened (Proposal note 11).
         if (closed.add("seen:claims:defaults")) { closed.add("claims:defaults"); }

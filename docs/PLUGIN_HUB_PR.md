@@ -34,8 +34,11 @@ authors=cjlund9
 > - **Rank alert in chat.** When the clan's site says a member looks ready for a clan rank, the plugin shows one fixed
 >   line in the member's own chat ("you look ready for PvM Elite. Open a ticket in Discord to get the role."), and a
 >   desktop notification if they turned those on. The notice comes in the sync answer the plugin already reads.
+> - **My ranks in the side panel.** The My claims tab gets a folded "My ranks" box listing the ranks the site says
+>   the member looks ready for, or how close the next ones are, read from the same sync answer. Its button opens
+>   the member's own page on ironcladrs.com, where they can open a ticket in the clan's Discord.
 >
-> Tested in game by the owner. Covered by a new unit test, and the Hub rules test passes.
+> Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
 > Generated-by: Claude Code
 
