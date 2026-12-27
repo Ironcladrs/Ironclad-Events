@@ -12,7 +12,7 @@ import javax.swing.*;
  */
 public final class RanksCard extends JPanel
 {
-    static final String PAGE = "https://ironcladrs.com/me?show=ranks";
+    static final String PAGE = "https://ironcladrs.com/my-status?show=ranks";
 
     public RanksCard(JsonObject summary)
     {

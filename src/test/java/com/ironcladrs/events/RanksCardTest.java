@@ -14,7 +14,7 @@ public class RanksCardTest
     private static JsonObject summary(JsonObject... ranks)
     {
         JsonArray list = new JsonArray(); for (JsonObject rank : ranks) { list.add(rank); }
-        JsonObject out = new JsonObject(); out.add("ranks", list); out.addProperty("link", "https://ironcladrs.com/me?show=ranks"); return out;
+        JsonObject out = new JsonObject(); out.add("ranks", list); out.addProperty("link", "https://ironcladrs.com/my-status?show=ranks"); return out;
     }
     private static String texts(JPanel card)
     {
