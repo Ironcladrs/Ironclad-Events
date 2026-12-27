@@ -20,6 +20,25 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.11 update PR
+
+**Title:** `Update Ironclad Events to 1.1.11`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.11 (`docs/audits/2026-12-27.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **Rank alert in chat.** When the clan's site says a member looks ready for a clan rank, the plugin shows one fixed
+>   line in the member's own chat ("you look ready for PvM Elite. Open a ticket in Discord to get the role."), and a
+>   desktop notification if they turned those on. The notice comes in the sync answer the plugin already reads.
+>
+> Tested in game by the owner. Covered by a new unit test, and the Hub rules test passes.
+>
+> Generated-by: Claude Code
+
 ## 1.1.10 update PR
 
 **Title:** `Update Ironclad Events to 1.1.10`
