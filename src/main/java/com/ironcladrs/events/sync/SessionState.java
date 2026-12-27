@@ -29,6 +29,8 @@ public final class SessionState
     private static JsonObject capped(JsonObject source)
     {
         JsonObject copy = source.deepCopy(); cap(copy, "events", 30); cap(copy, "claims", 25); cap(copy, "notices", 50); cap(copy, "pbLadders", 100);
+        // Kept absent when absent: its presence is what shows the Bounties tab (the bounty_board switch).
+        if (copy.has("bounties") && copy.get("bounties").isJsonArray()) { cap(copy, "bounties", 20); } else { copy.remove("bounties"); }
         for (JsonElement value : Json.array(copy, "events"))
         {
             if (!value.isJsonObject()) { continue; } JsonObject event = value.getAsJsonObject();

@@ -148,10 +148,13 @@ public final class IroncladPanel extends PluginPanel
         header.add(right, BorderLayout.EAST);
         return Ui.fit(header);
     }
-    /** Event | My team | My claims, as one strip of buttons; the open tab is lighter and says so to screen readers. */
+    /** The site sends a bounty list only while the bounty board is on; the tab shows only then. */
+    private boolean bountiesOn() { return state.linked && state.syncView().has("bounties") && state.syncView().get("bounties").isJsonArray(); }
+    /** Event | My team | My claims (| Bounties), as one strip of buttons; the open tab is lighter and says so to screen readers. */
     private JPanel tabs()
     {
-        String[][] all = {{"event", "Event"}, {"team", "My team"}, {"me", "My claims"}};
+        String[][] all = bountiesOn() ? new String[][]{{"event", "Event"}, {"team", "My team"}, {"me", "My claims"}, {"bounties", "Bounties"}}
+            : new String[][]{{"event", "Event"}, {"team", "My team"}, {"me", "My claims"}};
         // Game pictures above the names, as on the design canvas: a clue scroll, crossed swords, the collection log.
 
         JPanel strip = new JPanel(new GridLayout(1, all.length, 0, 0)); strip.setOpaque(false);
@@ -177,7 +180,9 @@ public final class IroncladPanel extends PluginPanel
     {
         return i == 0 ? Pics.item(net.runelite.api.gameval.ItemID.TRAIL_CLUE_BEGINNER, 20)
             : i == 1 ? Pics.sprite(net.runelite.api.gameval.SpriteID.ICON_SWORDS, 20)
-            : Pics.item(net.runelite.api.gameval.ItemID.COLLECTION_LOG, 20);
+            : i == 2 ? Pics.item(net.runelite.api.gameval.ItemID.COLLECTION_LOG, 20)
+            // A pile of coins: every bounty is gold held in the clan bank.
+            : Pics.item(net.runelite.api.gameval.ItemID.COINS_10000, 20);
     }
     /** For the development preview only: open a folded row (a Domination kingdom) before drawing. */
     public void showOpen(String key) { closed.add("open:" + key); render(); }
@@ -197,9 +202,12 @@ public final class IroncladPanel extends PluginPanel
             offer.add(Ui.fit(Ui.primary("Use clan defaults", () -> ClanSettingsCard.enable(this, config, ClanSettingsCard.preset(state), actions))));
             Ui.gap(content, 8);
         }
+        // The bounty board was switched off while its tab was open: back to the event.
+        if (tab.equals("bounties") && !bountiesOn()) { tab = "event"; }
         content.add(tabs()); Ui.gap(content, Ui.SIDE);
         if (!state.linked) { precheckViews.clear(); precheckSchemas.clear(); content.add(new SetupCard(config, state, link, actions)); }
         else if (tab.equals("me")) { renderMine(); }
+        else if (tab.equals("bounties")) { renderBounties(); }
         else if (tab.equals("team")) { renderTeam(); }
         else { renderEvent(); }
         statusLabel.setText("<html><body style='width:" + Ui.css(Ui.WIDTH) + "px'>" + Ui.html(status) + "</body></html>"); content.add(statusLabel);
@@ -221,6 +229,11 @@ public final class IroncladPanel extends PluginPanel
         if (closed.add("seen:claims:defaults")) { closed.add("claims:defaults"); }
         boolean on = ClanSettingsCard.fullyOn(config, state);
         Ui.section(content, "claims:defaults", "Clan defaults", on ? "On" : "Off", on ? Ui.DONE : Ui.MUTED, closed).add(new ClanSettingsCard(config, state, actions));
+    }
+    private void renderBounties()
+    {
+        if (!state.message.isEmpty() && !state.message.equals("Synced")) { content.add(Ui.muted(state.message, Ui.WIDTH)); }
+        content.add(new BountyList(Json.array(state.syncView(), "bounties"), java.time.Instant.now()));
     }
     /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */
     private JsonObject chooseEvent(JsonArray events)

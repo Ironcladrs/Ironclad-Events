@@ -35,7 +35,7 @@ public interface IroncladEventsConfig extends Config
     @ConfigSection(name = "3. Clan filters", description = "Use the filters clan staff set on the website instead of your own: drops, screenshots, levels, clues, deaths and clan chat.", position = 2, closedByDefault = true)
     String clanSection = "clan";
 
-    @ConfigSection(name = "4. Prechecks and progress", description = "Answer bank prechecks from the panel and share live XP and kill counts during events.", position = 3, closedByDefault = true)
+    @ConfigSection(name = "4. Prechecks and progress", description = "Answer bank prechecks from the panel and share live XP and kill counts during events and bounties.", position = 3, closedByDefault = true)
     String eventsSection = "events";
 
     @ConfigSection(name = "5. Account sync", description = "Keep parts of your account up to date on the site. Each part is separate.", position = 4, closedByDefault = true)
@@ -204,7 +204,7 @@ public interface IroncladEventsConfig extends Config
     default boolean bankPrechecks() { return false; }
 
     @ConfigItem(warning = THIRD_PARTY_WARNING, section = eventsSection, keyName = "liveProgress", name = "Live event progress", position = 1,
-        description = "During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; scores only ever use Wise Old Man.")
+        description = "During events you are in, send XP and kill counts for the skills and bosses that event tracks, plus your logged-in minutes. The site shows it as waiting until Wise Old Man confirms it; event scores only ever use Wise Old Man. For a bounty you are hunting, also send that bounty's boss kill count, which counts toward it.")
     default boolean liveProgress() { return false; }
 
     // ── 5. Account sync ──────────────────────────────────────────────────────

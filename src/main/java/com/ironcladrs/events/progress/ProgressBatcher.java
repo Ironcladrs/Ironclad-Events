@@ -41,7 +41,7 @@ public class ProgressBatcher
         long elapsed = observedAt == null ? 0 : Math.max(0, Math.min(2, java.time.Duration.between(observedAt, now).getSeconds())); observedAt = now;
         activeSeconds.keySet().retainAll(liveIds); for (long id : liveIds) { activeSeconds.merge(id, elapsed, Long::sum); }
         if (now.isBefore(next)) { return; }
-        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now);
+        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now); bosses.addAll(bountyMetrics(sync.state().syncView()));
         JsonArray xpRows = new JsonArray(), kcRows = new JsonArray();
         for (Skill skill : Skill.values())
         {
@@ -60,6 +60,23 @@ public class ProgressBatcher
         for (JsonElement value : sync.state().eventsView())
         { if (value.isJsonObject() && SessionState.inWindow(value.getAsJsonObject(), at))
         { for (JsonElement metric : Json.array(Json.object(value.getAsJsonObject(), "metrics"), key)) { if (metric.isJsonPrimitive()) { result.add(Json.norm(metric.getAsString())); } } } }
+        return result;
+    }
+    /**
+     * Bosses of the open bounties this member hunts (CJ, 2026-12-27: "Plugin KC #1, Wiseoldman #2"). The site
+     * counts from the initial screenshot, sent or approved, so a hunt counts once it is sent; a denied one doesn't.
+     */
+    public static Set<String> bountyMetrics(JsonObject sync)
+    {
+        Set<String> result = new HashSet<>();
+        for (JsonElement value : Json.array(sync, "bounties"))
+        {
+            if (!value.isJsonObject()) { continue; }
+            JsonObject bounty = value.getAsJsonObject();
+            if (!"open".equals(Json.text(bounty, "state")) || Json.text(bounty, "metric").isEmpty() || !bounty.has("me") || !bounty.get("me").isJsonObject()) { continue; }
+            String initial = Json.text(bounty.getAsJsonObject("me"), "initial");
+            if (initial.equals("pending") || initial.equals("approved")) { result.add(Json.norm(Json.text(bounty, "metric"))); }
+        }
         return result;
     }
     /** The site skips a report sent too soon and says when the next is welcome; a failed one waits as long. */
