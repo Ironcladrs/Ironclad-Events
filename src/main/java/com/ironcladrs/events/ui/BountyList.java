@@ -68,7 +68,7 @@ public final class BountyList extends JPanel
         String limits = Json.text(bounty, "limitations");
         if (!limits.isEmpty()) { card.add(Ui.muted(limits, Ui.CARD_WIDTH)); }
         Ui.gap(card, 4);
-        JLabel reward = Ui.bold("Bounty: " + gp(Json.number(bounty, "reward", 0)), Ui.CARD_WIDTH); reward.setForeground(Ui.GOLD); card.add(reward);
+        JLabel reward = Ui.bold("Bounty: " + reward(bounty), Ui.CARD_WIDTH); reward.setForeground(Ui.GOLD); card.add(reward);
         String sponsor = Json.text(bounty, "sponsor");
         if (!sponsor.isEmpty()) { card.add(Ui.text("Sponsor " + sponsor, Ui.CARD_WIDTH)); }
         card.add(Ui.muted(timeframe(bounty, now), Ui.CARD_WIDTH));
@@ -127,11 +127,23 @@ public final class BountyList extends JPanel
         return "split".equals(pays) ? "Split among everyone who finishes" : "most".equals(pays) ? "Most by the deadline" : "First to finish";
     }
     static String hunters(long n) { return n == 0 ? "No hunters yet" : n == 1 ? "1 hunter" : n + " hunters"; }
+    /**
+     * A bounty paid in items (CJ, 2026-12-27: bonds, because their price moves) reads "1 x Old school bond
+     * (about 9.2M GP)": the gp is the item's value on the day it opened, as the clan bank records it.
+     */
+    public static String reward(JsonObject bounty)
+    {
+        String gp = gp(Json.number(bounty, "reward", 0));
+        JsonObject item = Json.object(bounty, "rewardItem");
+        String name = Json.text(item, "name");
+        if (name.isEmpty()) { return gp; }
+        return String.format(Locale.ENGLISH, "%,d", Math.max(1, Json.number(item, "count", 1))) + " x " + name + " (about " + gp + ")";
+    }
     /** "1,000 GP", "50M GP", "1.5B GP": the site's short form. */
     public static String gp(long amount)
     {
         if (amount >= 1_000_000_000L) { return trim(amount / 1e9) + "B GP"; }
-        if (amount >= 10_000_000L) { return trim(amount / 1e6) + "M GP"; }
+        if (amount >= 1_000_000L) { return trim(amount / 1e6) + "M GP"; }
         return String.format(Locale.ENGLISH, "%,d GP", amount);
     }
     private static String trim(double value)

@@ -73,6 +73,13 @@ public class BountyListTest
         assertEquals("Open until someone claims it", BountyList.timeframe(Json.obj("opensAt", "2026-12-26T00:00:00Z"), NOW));
         assertTrue(BountyList.timeframe(mole(null), NOW).endsWith("left)"));
     }
+    @Test public void aBondBountyNamesTheItemAndItsValue()
+    {
+        JsonObject bond = mole(null); bond.addProperty("reward", 9_200_000L);
+        bond.add("rewardItem", Json.obj("id", 13190, "name", "Old school bond", "count", 1));
+        assertEquals("1 x Old school bond (about 9.2M GP)", BountyList.reward(bond));
+        assertEquals("1 GP", BountyList.reward(mole(null)));
+    }
     @Test public void onlyBountiesBeingHuntedAddTheirBossToTheKillCountsSent()
     {
         // Counting starts when the initial screenshot is sent, as on the site; a denied one or not joining sends nothing.
