@@ -47,7 +47,8 @@ public class BountyListTest
 
     @Test public void aPosterShowsTheTemplateAndTheMembersHunt() throws Exception
     {
-        String text = render(Json.array(sync(mole("approved")), "bounties"));
+        JsonObject shots = mole("approved"); shots.remove("metric");
+        String text = render(Json.array(sync(shots), "bounties"));
         assertTrue(text, text.contains("1,000 Giant Mole kills")); assertTrue(text, text.contains("Only using the hill giant club"));
         assertTrue(text, text.contains("Bounty: 1 GP")); assertTrue(text, text.contains("Sponsor MinusMoney"));
         assertTrue(text, text.contains("First to finish. 3 hunters"));
@@ -63,7 +64,17 @@ public class BountyListTest
         assertTrue(text, text.contains("Counted so far: 688 (our plugin)"));
         JsonObject fresh = mole("pending"); fresh.getAsJsonObject("me").add("kills", com.google.gson.JsonNull.INSTANCE);
         text = render(Json.array(sync(fresh), "bounties"));
-        assertTrue(text, text.contains("Kills count from your initial screenshot"));
+        assertTrue(text, text.contains("No screenshots needed: kills count from when you joined"));
+    }
+    // CJ, 2026-12-28: "For the kill count ones, there is not starting and ending prechecks".
+    @Test public void aKillCountBountyShowsNoScreenshotsOrPasswordAndFinishesAtTheGoal() throws Exception
+    {
+        String text = render(Json.array(sync(mole("none")), "bounties"));
+        assertTrue(text, text.contains("Counted so far: 688 of 1,000 (our plugin)"));
+        assertFalse(text, text.contains("Initial screenshot")); assertFalse(text, text.contains("Molebor"));
+        assertFalse(text, text.contains("[Send a screenshot]")); assertTrue(text, text.contains("[See on the site]"));
+        JsonObject done = mole("none"); done.getAsJsonObject("me").addProperty("final", "approved");
+        assertTrue(render(Json.array(sync(done), "bounties")).contains("Finished: you reached the goal"));
     }
     @Test public void aHuntSaysWhyThePluginIsntSendingKills() throws Exception
     {

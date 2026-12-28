@@ -80,7 +80,7 @@ public final class BountyList extends JPanel
         Ui.gap(card, 6);
         if (Ui.allowedLink(url))
         {
-            String label = hunting(bounty) ? "Send a screenshot" : "open".equals(state) ? "Join on the site" : "See on the site";
+            String label = hunting(bounty) ? (Json.text(bounty, "metric").isEmpty() ? "Send a screenshot" : "See on the site") : "open".equals(state) ? "Join on the site" : "See on the site";
             card.add(Ui.fit(Ui.button(label, () -> net.runelite.client.util.LinkBrowser.browse(url))));
         }
         return Ui.fit(card);
@@ -91,8 +91,14 @@ public final class BountyList extends JPanel
         JsonObject me = Json.object(bounty, "me");
         Ui.gap(card, 6);
         JLabel title = Ui.bold("Your hunt", Ui.CARD_WIDTH); card.add(title);
-        card.add(step("Initial screenshot", Json.text(me, "initial")));
-        card.add(step("Final screenshot", Json.text(me, "final")));
+        // A boss bounty takes no screenshots (CJ, 2026-12-28): its kills are the proof, and the goal finishes it.
+        boolean counted = !Json.text(bounty, "metric").isEmpty();
+        if (counted && "approved".equals(Json.text(me, "final"))) { JLabel done = Ui.text("Finished: you reached the goal. Staff pay out.", Ui.CARD_WIDTH); done.setForeground(Ui.GOOD); card.add(done); }
+        if (!counted)
+        {
+            card.add(step("Initial screenshot", Json.text(me, "initial")));
+            card.add(step("Final screenshot", Json.text(me, "final")));
+        }
         long target = Json.number(bounty, "target", 0);
         JsonObject kills = Json.object(me, "kills");
         if (kills.has("count"))
@@ -107,12 +113,12 @@ public final class BountyList extends JPanel
         else if (!Json.text(bounty, "metric").isEmpty())
         {
             // Say what to expect instead of nothing (CJ, 2026-12-27: "it's not tracking").
-            card.add(Ui.muted("Kills count from your initial screenshot. With Live event progress on, the plugin sends them every 5 minutes.", Ui.CARD_WIDTH));
+            card.add(Ui.muted("No screenshots needed: kills count from when you joined. With Live event progress on, the plugin sends them every 5 minutes.", Ui.CARD_WIDTH));
         }
         // Why the plugin isn't counting, in the place a member looks (CJ, 2026-12-27: 120 kills and no plugin count).
         if (!blocked.isEmpty() && !Json.text(bounty, "metric").isEmpty()) { JLabel why = Ui.text(blocked, Ui.CARD_WIDTH); why.setForeground(Ui.WAITING); card.add(why); }
         String password = Json.text(bounty, "password");
-        if (!password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
+        if (!counted && !password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
     }
     private static JPanel step(String name, String status)
     {
