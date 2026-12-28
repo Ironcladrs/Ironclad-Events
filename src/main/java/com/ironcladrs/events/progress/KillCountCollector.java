@@ -13,11 +13,19 @@ public class KillCountCollector
     private static final Pattern SECONDARY = Pattern.compile("Your (?:completed|subdued) (.+) count is: ([\\d,]+)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern CLUE = Pattern.compile("You have completed ([0-9,]+) (beginner|easy|medium|hard|elite|master) Treasure Trails?", Pattern.CASE_INSENSITIVE);
     private final Map<String, Count> counts = new HashMap<>();
+    /** Each count seen this session and when, per boss (last 100): a bounty's start comes from them. */
+    private final Map<String, Deque<long[]>> seen = new HashMap<>();
     private Count latest;
     public Count accept(String message, int tick)
     {
         Count count = parse(message, tick);
-        if (count != null) { counts.put(key(count.name), count); latest = count; } return count;
+        if (count != null)
+        {
+            counts.put(key(count.name), count); latest = count;
+            Deque<long[]> marks = seen.computeIfAbsent(key(count.name), k -> new ArrayDeque<>());
+            marks.addLast(new long[]{count.count, System.currentTimeMillis()}); while (marks.size() > 100) { marks.removeFirst(); }
+        }
+        return count;
     }
     public static Count parse(String message, int tick)
     {
@@ -49,7 +57,9 @@ public class KillCountCollector
         if (normalized.equals("the corrupted gauntlet") || normalized.equals("corrupted gauntlet")) { return "corrupted hunllef"; }
         return normalized.replaceAll("clue scrolls? ?\\(?([a-z]+)\\)?", "clue scroll $1");
     }
-    public void reset() { counts.clear(); latest = null; }
+    /** {count, epoch millis} for each kill message of this boss seen this session, oldest first. */
+    public List<long[]> seen(String name) { Deque<long[]> marks = seen.get(key(name)); return marks == null ? Collections.emptyList() : new ArrayList<>(marks); }
+    public void reset() { counts.clear(); seen.clear(); latest = null; }
     public static final class Count
     {
         public final String name; public final int count, tick;

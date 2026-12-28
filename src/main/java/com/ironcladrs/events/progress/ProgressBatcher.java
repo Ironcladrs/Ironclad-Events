@@ -41,14 +41,21 @@ public class ProgressBatcher
         long elapsed = observedAt == null ? 0 : Math.max(0, Math.min(2, java.time.Duration.between(observedAt, now).getSeconds())); observedAt = now;
         activeSeconds.keySet().retainAll(liveIds); for (long id : liveIds) { activeSeconds.merge(id, elapsed, Long::sum); }
         if (now.isBefore(next)) { return; }
-        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now); bosses.addAll(bountyMetrics(sync.state().syncView()));
+        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now), hunted = bountyMetrics(sync.state().syncView()); bosses.addAll(hunted);
         JsonArray xpRows = new JsonArray(), kcRows = new JsonArray();
         for (Skill skill : Skill.values())
         {
             if (skill == Skill.OVERALL || !skills.contains(Json.norm(skill.name()))) { continue; }
             Integer value = xp.get(skill); xpRows.add(Json.obj("skill", skill.name(), "xp", value == null ? client.getSkillExperience(skill) : value));
         }
-        for (String boss : bosses) { KillCountCollector.Count count = kc.get(boss); if (count != null) { kcRows.add(Json.obj("name", count.name, "count", count.count)); } }
+        for (String boss : bosses)
+        {
+            KillCountCollector.Count count = kc.get(boss); if (count == null) { continue; }
+            JsonObject row = Json.obj("name", count.name, "count", count.count);
+            // For a bounty boss, every kill seen this session and when, so the kills before the first report count too.
+            if (hunted.contains(boss)) { row.add("seen", seen(kc.seen(boss))); }
+            kcRows.add(row);
+        }
         JsonArray activity = new JsonArray(); activeSeconds.forEach((id, seconds) -> { if (seconds > 0) { activity.add(Json.obj("eventId", id, "seconds", Math.min(900, seconds))); } });
         if (xpRows.size() == 0 && kcRows.size() == 0 && activity.size() == 0) { return; }
         if (outbox.submit("progress", "/progress", Json.obj("at", now, "xp", xpRows, "kc", kcRows, "activeSeconds", activity), null, this::settled))
@@ -78,6 +85,12 @@ public class ProgressBatcher
             if (initial.equals("pending") || initial.equals("approved")) { result.add(Json.norm(Json.text(bounty, "metric"))); }
         }
         return result;
+    }
+    static JsonArray seen(List<long[]> marks)
+    {
+        JsonArray out = new JsonArray();
+        for (long[] mark : marks) { out.add(Json.obj("count", mark[0], "at", Instant.ofEpochMilli(mark[1]).toString())); }
+        return out;
     }
     /** The site skips a report sent too soon and says when the next is welcome; a failed one waits as long. */
     void settled(ApiClient.Result result)

@@ -92,6 +92,17 @@ public class BountyListTest
         assertTrue(ProgressBatcher.bountyMetrics(sync(ended)).isEmpty());
         assertTrue(ProgressBatcher.bountyMetrics(new JsonObject()).isEmpty());
     }
+    @Test public void everyKillMessageOfABountyBossIsKeptWithItsTime()
+    {
+        // The site takes a hunt's start from these, so the kills before the first report count too.
+        com.ironcladrs.events.progress.KillCountCollector kc = new com.ironcladrs.events.progress.KillCountCollector();
+        kc.accept("Your Giant Mole kill count is: 500.", 1);
+        kc.accept("Your Giant Mole kill count is: 501.", 9);
+        java.util.List<long[]> seen = kc.seen("giant mole");
+        assertEquals(2, seen.size()); assertEquals(500, seen.get(0)[0]); assertEquals(501, seen.get(1)[0]);
+        assertTrue(seen.get(1)[1] >= seen.get(0)[1]);
+        kc.reset(); assertTrue(kc.seen("giant mole").isEmpty());
+    }
     @Test public void theTabShowsOnlyWhileTheSiteSendsBounties()
     {
         // The bounty_board switch off: no list, so no tab. The cap never invents an empty one.
