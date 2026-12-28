@@ -56,6 +56,15 @@ public class BountyListTest
         assertTrue(text, text.contains("Type Molebor in your chat box"));
         assertTrue(text, text.contains("[Send a screenshot]")); assertTrue(text, text.contains("[Open the bounty board]"));
     }
+    @Test public void aCountShowsWithoutAGoalAndAHuntWithoutOneSaysWhatToExpect() throws Exception
+    {
+        JsonObject noGoal = mole("approved"); noGoal.remove("target");
+        String text = render(Json.array(sync(noGoal), "bounties"));
+        assertTrue(text, text.contains("Counted so far: 688 (our plugin)"));
+        JsonObject fresh = mole("pending"); fresh.getAsJsonObject("me").add("kills", com.google.gson.JsonNull.INSTANCE);
+        text = render(Json.array(sync(fresh), "bounties"));
+        assertTrue(text, text.contains("Kills count from your initial screenshot"));
+    }
     @Test public void notHuntingOffersToJoinOnTheSite() throws Exception
     {
         String text = render(Json.array(sync(mole(null)), "bounties"));

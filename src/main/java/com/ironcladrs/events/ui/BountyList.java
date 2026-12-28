@@ -93,12 +93,19 @@ public final class BountyList extends JPanel
         card.add(step("Final screenshot", Json.text(me, "final")));
         long target = Json.number(bounty, "target", 0);
         JsonObject kills = Json.object(me, "kills");
-        if (target > 0 && kills.has("count"))
+        if (kills.has("count"))
         {
+            // A bounty with a boss but no goal still shows its count (a "most by the deadline" race, say).
             long count = Json.number(kills, "count", 0);
             String from = "plugin".equals(Json.text(kills, "source")) ? "our plugin" : "Wise Old Man";
-            card.add(Ui.text("Counted so far: " + String.format(Locale.ENGLISH, "%,d of %,d", count, target) + " (" + from + ")", Ui.CARD_WIDTH));
-            card.add(Ui.fit(Ui.track(Math.min(1.0, (double) count / target), Ui.GOOD)));
+            String amount = target > 0 ? String.format(Locale.ENGLISH, "%,d of %,d", count, target) : String.format(Locale.ENGLISH, "%,d", count);
+            card.add(Ui.text("Counted so far: " + amount + " (" + from + ")", Ui.CARD_WIDTH));
+            if (target > 0) { card.add(Ui.fit(Ui.track(Math.min(1.0, (double) count / target), Ui.GOOD))); }
+        }
+        else if (!Json.text(bounty, "metric").isEmpty())
+        {
+            // Say what to expect instead of nothing (CJ, 2026-12-27: "it's not tracking").
+            card.add(Ui.muted("Kills count from your initial screenshot. With Live event progress on, the plugin sends them every 5 minutes.", Ui.CARD_WIDTH));
         }
         String password = Json.text(bounty, "password");
         if (!password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }

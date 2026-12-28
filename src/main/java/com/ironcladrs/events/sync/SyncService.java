@@ -119,6 +119,8 @@ public class SyncService
             Instant start = Json.time(Json.text(value.getAsJsonObject(), "startsAt"));
             if (start != null && start.isAfter(now) && !start.isAfter(now.plusSeconds(3600))) { active = true; }
         }
+        // Hunting a boss bounty: sync as often as in a live event, so its count shows within minutes, not ten.
+        if (!com.ironcladrs.events.progress.ProgressBatcher.bountyMetrics(state.syncView()).isEmpty()) { active = true; }
         return Json.bounded(Json.object(state.helloView(), "poll"), active ? "liveSec" : "idleSec", active ? 60 : 600, 20, 3600);
     }
     public static boolean blocks(int status) { return status == 401 || status == 403 || status == 426; }
