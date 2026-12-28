@@ -65,6 +65,12 @@ public class BountyListTest
         text = render(Json.array(sync(fresh), "bounties"));
         assertTrue(text, text.contains("Kills count from your initial screenshot"));
     }
+    @Test public void aHuntSaysWhyThePluginIsntSendingKills() throws Exception
+    {
+        StringBuilder out = new StringBuilder();
+        SwingUtilities.invokeAndWait(() -> texts(new BountyList(Json.array(sync(mole("approved")), "bounties"), NOW, "The plugin isn't sending your kills: turn on Live event progress"), out));
+        assertTrue(out.toString(), out.toString().contains("turn on Live event progress"));
+    }
     @Test public void notHuntingOffersToJoinOnTheSite() throws Exception
     {
         String text = render(Json.array(sync(mole(null)), "bounties"));

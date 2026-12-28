@@ -23,7 +23,9 @@ public final class BountyList extends JPanel
     static final String BOARD = "https://ironcladrs.com/bounties";
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
-    public BountyList(JsonArray bounties, Instant now)
+    public BountyList(JsonArray bounties, Instant now) { this(bounties, now, ""); }
+    /** {@code blocked}: why the plugin can't send kill counts right now, shown on each boss hunt; empty when it can. */
+    public BountyList(JsonArray bounties, Instant now, String blocked)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setAlignmentX(LEFT_ALIGNMENT); setOpaque(false);
         add(Ui.muted("Wanted posters from your clanmates. Every bounty is paid into the clan bank before it opens.", Ui.WIDTH));
@@ -36,7 +38,7 @@ public final class BountyList extends JPanel
                 if (!value.isJsonObject() || shown >= 20) { continue; }
                 JsonObject bounty = value.getAsJsonObject();
                 if (hunting(bounty) != (pass == 0)) { continue; }
-                Ui.gap(this, Ui.BETWEEN_BOXES); add(poster(bounty, now)); shown++;
+                Ui.gap(this, Ui.BETWEEN_BOXES); add(poster(bounty, now, blocked)); shown++;
             }
         }
         if (shown == 0)
@@ -58,7 +60,7 @@ public final class BountyList extends JPanel
     }
     static boolean hunting(JsonObject bounty) { return bounty.has("me") && bounty.get("me").isJsonObject(); }
 
-    private static JPanel poster(JsonObject bounty, Instant now)
+    private static JPanel poster(JsonObject bounty, Instant now, String blocked)
     {
         JPanel card = Ui.card();
         String state = Json.text(bounty, "state");
@@ -73,7 +75,7 @@ public final class BountyList extends JPanel
         if (!sponsor.isEmpty()) { card.add(Ui.text("Sponsor " + sponsor, Ui.CARD_WIDTH)); }
         card.add(Ui.muted(timeframe(bounty, now), Ui.CARD_WIDTH));
         card.add(Ui.muted(pays(Json.text(bounty, "pays")) + ". " + hunters(Json.number(bounty, "hunters", 0)), Ui.CARD_WIDTH));
-        if (hunting(bounty)) { hunt(card, bounty); }
+        if (hunting(bounty)) { hunt(card, bounty, blocked); }
         String url = Json.text(bounty, "url");
         Ui.gap(card, 6);
         if (Ui.allowedLink(url))
@@ -84,7 +86,7 @@ public final class BountyList extends JPanel
         return Ui.fit(card);
     }
     /** The member's own hunt: both screenshots, the password, and the kills counted so far. */
-    private static void hunt(JPanel card, JsonObject bounty)
+    private static void hunt(JPanel card, JsonObject bounty, String blocked)
     {
         JsonObject me = Json.object(bounty, "me");
         Ui.gap(card, 6);
@@ -107,6 +109,8 @@ public final class BountyList extends JPanel
             // Say what to expect instead of nothing (CJ, 2026-12-27: "it's not tracking").
             card.add(Ui.muted("Kills count from your initial screenshot. With Live event progress on, the plugin sends them every 5 minutes.", Ui.CARD_WIDTH));
         }
+        // Why the plugin isn't counting, in the place a member looks (CJ, 2026-12-27: 120 kills and no plugin count).
+        if (!blocked.isEmpty() && !Json.text(bounty, "metric").isEmpty()) { JLabel why = Ui.text(blocked, Ui.CARD_WIDTH); why.setForeground(Ui.WAITING); card.add(why); }
         String password = Json.text(bounty, "password");
         if (!password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
     }
