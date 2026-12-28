@@ -71,7 +71,7 @@ public class ProgressBatcher
     }
     /**
      * Bosses of the open bounties this member hunts (CJ, 2026-12-27: "Plugin KC #1, Wiseoldman #2"). The site
-     * counts from the initial screenshot, sent or approved, so a hunt counts once it is sent; a denied one doesn't.
+     * decides who counts; the plugin sends for every boss hunt but one whose initial screenshot was refused.
      */
     public static Set<String> bountyMetrics(JsonObject sync)
     {
@@ -81,8 +81,9 @@ public class ProgressBatcher
             if (!value.isJsonObject()) { continue; }
             JsonObject bounty = value.getAsJsonObject();
             if (!"open".equals(Json.text(bounty, "state")) || Json.text(bounty, "metric").isEmpty() || !bounty.has("me") || !bounty.get("me").isJsonObject()) { continue; }
-            String initial = Json.text(bounty.getAsJsonObject("me"), "initial");
-            if (initial.equals("pending") || initial.equals("approved")) { result.add(Json.norm(Json.text(bounty, "metric"))); }
+            // The site decides who is counted (CJ, 2026-12-28: a kill-count bounty may need no screenshots); only a
+            // refused initial screenshot stops the plugin sending.
+            if (!"denied".equals(Json.text(bounty.getAsJsonObject("me"), "initial"))) { result.add(Json.norm(Json.text(bounty, "metric"))); }
         }
         return result;
     }

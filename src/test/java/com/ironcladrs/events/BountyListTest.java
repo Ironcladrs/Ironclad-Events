@@ -97,11 +97,11 @@ public class BountyListTest
     }
     @Test public void onlyBountiesBeingHuntedAddTheirBossToTheKillCountsSent()
     {
-        // Counting starts when the initial screenshot is sent, as on the site; a denied one or not joining sends nothing.
+        // Every boss hunt sends, screenshot or not (the site decides who counts); a denied one or not joining sends nothing.
         assertEquals(Collections.singleton("giant mole"), ProgressBatcher.bountyMetrics(sync(mole("pending"))));
         assertEquals(Collections.singleton("giant mole"), ProgressBatcher.bountyMetrics(sync(mole("approved"))));
         assertTrue(ProgressBatcher.bountyMetrics(sync(mole("denied"))).isEmpty());
-        assertTrue(ProgressBatcher.bountyMetrics(sync(mole("none"))).isEmpty());
+        assertEquals(Collections.singleton("giant mole"), ProgressBatcher.bountyMetrics(sync(mole("none"))));
         assertTrue(ProgressBatcher.bountyMetrics(sync(mole(null))).isEmpty());
         JsonObject ended = mole("approved"); ended.addProperty("state", "ended");
         assertTrue(ProgressBatcher.bountyMetrics(sync(ended)).isEmpty());
