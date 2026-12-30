@@ -24,19 +24,34 @@ authors=cjlund9
 
 **Title:** `Update Ironclad Events to 1.1.11`
 
-**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: the warning already covers
+"other data you choose to turn on", and the one new upload is sent only when the member presses its button, behind
+Connect and its warning.
 
 **Description:**
 
-> Update to 1.1.11 (`docs/audits/2026-12-27.md`). No new dependencies, URLs, menu actions, client scripts,
-> settings or uploads.
+> Update to 1.1.11. No new dependencies, URLs, menu actions, client scripts or settings. Everything still goes only
+> to `https://ironcladrs.com` through the injected OkHttp client.
 >
 > - **Rank alert in chat.** When the clan's site says a member looks ready for a clan rank, the plugin shows one fixed
 >   line in the member's own chat ("you look ready for PvM Elite. Open a ticket in Discord to get the role."), and a
 >   desktop notification if they turned those on. The notice comes in the sync answer the plugin already reads.
 > - **My ranks in the side panel.** The My claims tab gets a folded "My ranks" box listing the ranks the site says
 >   the member looks ready for, or how close the next ones are, read from the same sync answer. Its button opens
->   the member's own page on ironcladrs.com, where they can open a ticket in the clan's Discord.
+>   the member's own page on ironcladrs.com.
+> - **Bounties tab.** A side panel tab, shown only while the clan's site has its bounty board on, lists the clan's
+>   bounty posters from the sync answer and the member's own hunt. While the existing "Live event progress" switch
+>   is on, the progress upload also carries the member's own kill count, with the times of the kill-count messages
+>   seen this session, for the bosses of open kill-count bounties; the site counts it only toward a bounty the
+>   member joined. The tab adds kills since the site's last reading at once (display only) and says when the
+>   kills were last sent and what the site answered. The switch's description and the README say so.
+> - **Kill counts read reliably.** Kill-count lines are also read when the game sends them as filtered (SPAM) game
+>   messages, and non-breaking spaces are treated as spaces, as Dink does. Before this some bosses' counts were
+>   never read.
+> - **Send my look.** The My claims tab gets a "My look" box, shown only while the site has outfit uploads on. Its
+>   button sends the local player's worn item ids, body kit and colours from the client's own `PlayerComposition`,
+>   once per press, so the clan site can show the member's character on their event player cards. Nothing is read
+>   or sent without the press, and never for another player.
 >
 > Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
