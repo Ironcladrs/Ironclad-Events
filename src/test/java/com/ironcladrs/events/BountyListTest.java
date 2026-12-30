@@ -114,6 +114,9 @@ public class BountyListTest
         assertTrue(ProgressBatcher.bountyMetrics(sync(mole("denied"))).isEmpty());
         assertEquals(Collections.singleton("giant mole"), ProgressBatcher.bountyMetrics(sync(mole("none"))));
         assertTrue(ProgressBatcher.bountyMetrics(sync(mole(null))).isEmpty());
+        // Kills before the plugin hears of a join are sent too; the site ignores them for a member not hunting.
+        assertEquals(Collections.singleton("giant mole"), ProgressBatcher.bountyMetrics(sync(mole(null)), false));
+        assertTrue(ProgressBatcher.bountyMetrics(sync(mole("denied")), false).isEmpty());
         JsonObject ended = mole("approved"); ended.addProperty("state", "ended");
         assertTrue(ProgressBatcher.bountyMetrics(sync(ended)).isEmpty());
         assertTrue(ProgressBatcher.bountyMetrics(new JsonObject()).isEmpty());

@@ -41,7 +41,7 @@ public class ProgressBatcher
         long elapsed = observedAt == null ? 0 : Math.max(0, Math.min(2, java.time.Duration.between(observedAt, now).getSeconds())); observedAt = now;
         activeSeconds.keySet().retainAll(liveIds); for (long id : liveIds) { activeSeconds.merge(id, elapsed, Long::sum); }
         if (now.isBefore(next)) { return; }
-        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now), hunted = bountyMetrics(sync.state().syncView()); bosses.addAll(hunted);
+        Set<String> skills = tracked("xp", now), bosses = tracked("kc", now), hunted = bountyMetrics(sync.state().syncView(), false); bosses.addAll(hunted);
         JsonArray xpRows = new JsonArray(), kcRows = new JsonArray();
         for (Skill skill : Skill.values())
         {
@@ -72,15 +72,20 @@ public class ProgressBatcher
     /**
      * Bosses of the open bounties this member hunts (CJ, 2026-12-27: "Plugin KC #1, Wiseoldman #2"). The site
      * decides who counts; the plugin sends for every boss hunt but one whose initial screenshot was refused.
+     * With {@code joinedOnly} false, also the bosses of open bounties this plugin hasn't seen the member join: the
+     * plugin learns of a join at its next sync, up to 10 minutes later, and the kills before that were lost
+     * (CJ, 2026-12-29: "opened a new bounty, killed about 6 brutus, and waited 5 minutes and nothing").
      */
-    public static Set<String> bountyMetrics(JsonObject sync)
+    public static Set<String> bountyMetrics(JsonObject sync) { return bountyMetrics(sync, true); }
+    public static Set<String> bountyMetrics(JsonObject sync, boolean joinedOnly)
     {
         Set<String> result = new HashSet<>();
         for (JsonElement value : Json.array(sync, "bounties"))
         {
             if (!value.isJsonObject()) { continue; }
             JsonObject bounty = value.getAsJsonObject();
-            if (!"open".equals(Json.text(bounty, "state")) || Json.text(bounty, "metric").isEmpty() || !bounty.has("me") || !bounty.get("me").isJsonObject()) { continue; }
+            if (!"open".equals(Json.text(bounty, "state")) || Json.text(bounty, "metric").isEmpty()) { continue; }
+            if (!bounty.has("me") || !bounty.get("me").isJsonObject()) { if (!joinedOnly) { result.add(Json.norm(Json.text(bounty, "metric"))); } continue; }
             // The site decides who is counted (CJ, 2026-12-28: a kill-count bounty may need no screenshots); only a
             // refused initial screenshot stops the plugin sending.
             if (!"denied".equals(Json.text(bounty.getAsJsonObject("me"), "initial"))) { result.add(Json.norm(Json.text(bounty, "metric"))); }
