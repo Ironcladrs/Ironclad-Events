@@ -248,6 +248,8 @@ public final class IroncladPanel extends PluginPanel
         // The two switches a bounty count needs; either off and the plugin sends nothing.
         String blocked = !config.liveProgress() ? "The plugin isn't sending your kills: turn on Live event progress in its settings (section 4)."
             : !state.feature("progress") ? "The plugin isn't sending your kills: the site has plugin progress switched off. Wise Old Man still counts." : "";
+        String sent = com.ironcladrs.events.progress.ProgressBatcher.bountyStatus();
+        if (blocked.isEmpty() && !sent.isEmpty()) { content.add(Ui.muted(sent, Ui.WIDTH)); Ui.gap(content, 4); }
         content.add(new BountyList(Json.array(state.syncView(), "bounties"), java.time.Instant.now(), blocked, live));
     }
     /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */

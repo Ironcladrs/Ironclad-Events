@@ -26,6 +26,13 @@ public class ProgressBatcher
     @Inject private KillCountCollector kc;
     private Instant next = Instant.EPOCH, observedAt;
     private final Map<Long, Long> activeSeconds = new HashMap<>();
+    /**
+     * What happened to the bounty kills last time, in words, for the Bounties tab (CJ, 2026-12-29: "not tracking in
+     * plugin or on website"): without it nobody could tell a kill the plugin never saw from one the site refused.
+     */
+    private static volatile String bountyStatus = "";
+    public static String bountyStatus() { return bountyStatus; }
+    private static final java.time.format.DateTimeFormatter CLOCK = java.time.format.DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).withZone(java.time.ZoneId.systemDefault());
     @Subscribe public void onChatMessage(ChatMessage event)
     {
         if (event.getType() != ChatMessageType.GAMEMESSAGE) { return; }
@@ -34,7 +41,7 @@ public class ProgressBatcher
     }
     public void tick(Instant now)
     {
-        if (!consent.allows("progress")) { activeSeconds.clear(); observedAt = null; return; }
+        if (!consent.allows("progress")) { activeSeconds.clear(); observedAt = null; bountyStatus = ""; return; }
         Set<Long> liveIds = new HashSet<>();
         for (JsonElement value : sync.state().eventsView())
         { if (value.isJsonObject() && SessionState.inWindow(value.getAsJsonObject(), now)) { liveIds.add(Json.number(value.getAsJsonObject(), "id", -1)); } }
@@ -56,10 +63,16 @@ public class ProgressBatcher
             if (hunted.contains(boss)) { row.add("seen", seen(kc.seen(boss))); }
             kcRows.add(row);
         }
+        boolean bountyRows = false;
+        for (String boss : hunted) { if (kc.get(boss) != null) { bountyRows = true; } }
+        if (hunted.isEmpty()) { bountyStatus = ""; }
+        else if (!bountyRows) { bountyStatus = "No kill message for " + String.join(", ", hunted) + " seen since you logged in. Kills show once the game says \"Your ... kill count is\"."; }
         JsonArray activity = new JsonArray(); activeSeconds.forEach((id, seconds) -> { if (seconds > 0) { activity.add(Json.obj("eventId", id, "seconds", Math.min(900, seconds))); } });
         if (xpRows.size() == 0 && kcRows.size() == 0 && activity.size() == 0) { return; }
-        if (outbox.submit("progress", "/progress", Json.obj("at", now, "xp", xpRows, "kc", kcRows, "activeSeconds", activity), null, this::settled))
-        { activeSeconds.replaceAll((id, seconds) -> 0L); next = now.plusSeconds(sync.state().limit("progressEverySec", 300, 20, 3600)); }
+        final boolean bounty = bountyRows;
+        if (outbox.submit("progress", "/progress", Json.obj("at", now, "xp", xpRows, "kc", kcRows, "activeSeconds", activity), null, result -> { if (bounty) { told(result); } settled(result); }))
+        {
+            if (bounty) { bountyStatus = "Sending your kills (" + CLOCK.format(now) + ")…"; } activeSeconds.replaceAll((id, seconds) -> 0L); next = now.plusSeconds(sync.state().limit("progressEverySec", 300, 20, 3600)); }
     }
     private Set<String> tracked(String key, Instant at)
     {
@@ -97,6 +110,13 @@ public class ProgressBatcher
         JsonArray out = new JsonArray();
         for (long[] mark : marks) { out.add(Json.obj("count", mark[0], "at", Instant.ofEpochMilli(mark[1]).toString())); }
         return out;
+    }
+    private static void told(ApiClient.Result result)
+    {
+        String at = CLOCK.format(Instant.now());
+        if (result.success() && !Json.text(result.data, "skipped").isEmpty()) { bountyStatus = "The site asked to wait before the next report (" + at + "). Trying again shortly."; }
+        else if (result.success()) { bountyStatus = "Sent your kills at " + at + ". The site counted " + Json.number(result.data, "bountyCounts", 0) + " new reading(s)."; }
+        else { bountyStatus = "Your kills weren't sent (" + at + "): " + result.message(); }
     }
     /** The site skips a report sent too soon and says when the next is welcome; a failed one waits as long. */
     void settled(ApiClient.Result result)
