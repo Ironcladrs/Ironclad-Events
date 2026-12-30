@@ -23,9 +23,11 @@ public final class BountyList extends JPanel
     static final String BOARD = "https://ironcladrs.com/bounties";
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
-    public BountyList(JsonArray bounties, Instant now) { this(bounties, now, ""); }
+    public BountyList(JsonArray bounties, Instant now) { this(bounties, now, "", java.util.Collections.emptyMap()); }
     /** {@code blocked}: why the plugin can't send kill counts right now, shown on each boss hunt; empty when it can. */
-    public BountyList(JsonArray bounties, Instant now, String blocked)
+    public BountyList(JsonArray bounties, Instant now, String blocked) { this(bounties, now, blocked, java.util.Collections.emptyMap()); }
+    /** {@code live}: the game's kill counts this session by metric, so a kill shows at once, before the site confirms it. */
+    public BountyList(JsonArray bounties, Instant now, String blocked, java.util.Map<String, Long> live)
     {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setAlignmentX(LEFT_ALIGNMENT); setOpaque(false);
         add(Ui.muted("Wanted posters from your clanmates. Every bounty is paid into the clan bank before it opens.", Ui.WIDTH));
@@ -38,7 +40,7 @@ public final class BountyList extends JPanel
                 if (!value.isJsonObject() || shown >= 20) { continue; }
                 JsonObject bounty = value.getAsJsonObject();
                 if (hunting(bounty) != (pass == 0)) { continue; }
-                Ui.gap(this, Ui.BETWEEN_BOXES); add(poster(bounty, now, blocked)); shown++;
+                Ui.gap(this, Ui.BETWEEN_BOXES); add(poster(bounty, now, blocked, live)); shown++;
             }
         }
         if (shown == 0)
@@ -60,7 +62,7 @@ public final class BountyList extends JPanel
     }
     static boolean hunting(JsonObject bounty) { return bounty.has("me") && bounty.get("me").isJsonObject(); }
 
-    private static JPanel poster(JsonObject bounty, Instant now, String blocked)
+    private static JPanel poster(JsonObject bounty, Instant now, String blocked, java.util.Map<String, Long> live)
     {
         JPanel card = Ui.card();
         String state = Json.text(bounty, "state");
@@ -75,7 +77,7 @@ public final class BountyList extends JPanel
         if (!sponsor.isEmpty()) { card.add(Ui.text("Sponsor " + sponsor, Ui.CARD_WIDTH)); }
         card.add(Ui.muted(timeframe(bounty, now), Ui.CARD_WIDTH));
         card.add(Ui.muted(pays(Json.text(bounty, "pays")) + ". " + hunters(Json.number(bounty, "hunters", 0)), Ui.CARD_WIDTH));
-        if (hunting(bounty)) { hunt(card, bounty, blocked); }
+        if (hunting(bounty)) { hunt(card, bounty, blocked, live.get(Json.text(bounty, "metric"))); }
         String url = Json.text(bounty, "url");
         Ui.gap(card, 6);
         if (Ui.allowedLink(url))
@@ -86,7 +88,7 @@ public final class BountyList extends JPanel
         return Ui.fit(card);
     }
     /** The member's own hunt: both screenshots, the password, and the kills counted so far. */
-    private static void hunt(JPanel card, JsonObject bounty, String blocked)
+    private static void hunt(JPanel card, JsonObject bounty, String blocked, Long game)
     {
         JsonObject me = Json.object(bounty, "me");
         Ui.gap(card, 6);
@@ -104,10 +106,12 @@ public final class BountyList extends JPanel
         if (kills.has("count"))
         {
             // A bounty with a boss but no goal still shows its count (a "most by the deadline" race, say).
-            long count = Json.number(kills, "count", 0);
+            long waiting = waiting(kills, game), count = Json.number(kills, "count", 0) + waiting;
             String from = "plugin".equals(Json.text(kills, "source")) ? "our plugin" : "Wise Old Man";
             String amount = target > 0 ? String.format(Locale.ENGLISH, "%,d of %,d", count, target) : String.format(Locale.ENGLISH, "%,d", count);
             card.add(Ui.text("Counted so far: " + amount + " (" + from + ")", Ui.CARD_WIDTH));
+            // Kills since the site's last reading show at once (CJ, 2026-12-29: "live update the unofficial progress").
+            if (waiting > 0) { card.add(Ui.muted(String.format(Locale.ENGLISH, "%,d of these are new: the site confirms them within 5 minutes.", waiting), Ui.CARD_WIDTH)); }
             if (target > 0) { card.add(Ui.fit(Ui.track(Math.min(1.0, (double) count / target), Ui.GOOD))); }
         }
         else if (!Json.text(bounty, "metric").isEmpty())
@@ -119,6 +123,12 @@ public final class BountyList extends JPanel
         if (!blocked.isEmpty() && !Json.text(bounty, "metric").isEmpty()) { JLabel why = Ui.text(blocked, Ui.CARD_WIDTH); why.setForeground(Ui.WAITING); card.add(why); }
         String password = Json.text(bounty, "password");
         if (!counted && !password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
+    }
+    /** Kills this session beyond the game count the site last read; 0 when the site's reading is as new, or unknown. */
+    public static long waiting(JsonObject kills, Long game)
+    {
+        if (game == null || !kills.has("total")) { return 0; }
+        return Math.max(0, game - Json.number(kills, "total", 0));
     }
     private static JPanel step(String name, String status)
     {

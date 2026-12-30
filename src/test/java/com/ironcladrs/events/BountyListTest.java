@@ -66,6 +66,17 @@ public class BountyListTest
         text = render(Json.array(sync(fresh), "bounties"));
         assertTrue(text, text.contains("No screenshots needed: kills count from when you joined"));
     }
+    // CJ, 2026-12-29: "can we have the plugin live update the unofficial progress and then confirm every 5 minutes?"
+    @Test public void killsSinceTheSitesReadingShowAtOnce() throws Exception
+    {
+        JsonObject hunt = mole("none"); hunt.getAsJsonObject("me").getAsJsonObject("kills").addProperty("total", 1200);
+        StringBuilder out = new StringBuilder();
+        SwingUtilities.invokeAndWait(() -> texts(new BountyList(Json.array(sync(hunt), "bounties"), NOW, "", Collections.singletonMap("giant_mole", 1203L)), out));
+        assertTrue(out.toString(), out.toString().contains("Counted so far: 691 of 1,000 (our plugin)"));
+        assertTrue(out.toString(), out.toString().contains("3 of these are new"));
+        assertEquals(0, BountyList.waiting(hunt.getAsJsonObject("me").getAsJsonObject("kills"), 1199L));
+        assertEquals(0, BountyList.waiting(mole("none").getAsJsonObject("me").getAsJsonObject("kills"), 5000L));
+    }
     // CJ, 2026-12-28: "For the kill count ones, there is not starting and ending prechecks".
     @Test public void aKillCountBountyShowsNoScreenshotsOrPasswordAndFinishesAtTheGoal() throws Exception
     {

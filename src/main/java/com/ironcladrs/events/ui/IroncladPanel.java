@@ -189,7 +189,19 @@ public final class IroncladPanel extends PluginPanel
     /** For the development preview only: open a tab before drawing. */
     public void showTab(String name) { tab = name; render(); }
     /** Current XP and kill counts by metric (from the client thread, once a second when they change). */
-    public void live(Map<String, Long> totals) { live = totals; if (shownCard != null) { shownCard.live(totals); } }
+    public void live(Map<String, Long> totals)
+    {
+        Map<String, Long> before = live; live = totals; if (shownCard != null) { shownCard.live(totals); }
+        // The Bounties tab redraws only when a hunted boss's kill count moves, not on every XP drop.
+        if (tab.equals("bounties") && bountiesOn())
+        {
+            for (com.google.gson.JsonElement value : Json.array(state.syncView(), "bounties"))
+            {
+                String metric = value.isJsonObject() ? Json.text(value.getAsJsonObject(), "metric") : "";
+                if (!metric.isEmpty() && !java.util.Objects.equals(before.get(metric), totals.get(metric))) { render(); return; }
+            }
+        }
+    }
     public void render()
     {
         shownCard = null; content.removeAll(); content.add(header()); Ui.gap(content, 8);
@@ -236,7 +248,7 @@ public final class IroncladPanel extends PluginPanel
         // The two switches a bounty count needs; either off and the plugin sends nothing.
         String blocked = !config.liveProgress() ? "The plugin isn't sending your kills: turn on Live event progress in its settings (section 4)."
             : !state.feature("progress") ? "The plugin isn't sending your kills: the site has plugin progress switched off. Wise Old Man still counts." : "";
-        content.add(new BountyList(Json.array(state.syncView(), "bounties"), java.time.Instant.now(), blocked));
+        content.add(new BountyList(Json.array(state.syncView(), "bounties"), java.time.Instant.now(), blocked, live));
     }
     /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */
     private JsonObject chooseEvent(JsonArray events)
