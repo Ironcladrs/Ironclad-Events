@@ -40,7 +40,9 @@ public class ProgressBatcher
         String text = Text.removeTags(event.getMessage());
         // A kill count line of another chat type, or one that didn't read, is named on the Bounties tab (CJ, 2026-12-29).
         boolean kcLine = text.replace('\u00A0', ' ').toLowerCase(Locale.ROOT).contains("count is");
-        if (event.getType() != ChatMessageType.GAMEMESSAGE) { if (kcLine) { unread = "Saw a kill count line as " + event.getType() + ", not read: " + text; } return; }
+        // Kill counts can arrive as SPAM, the type the game's chat filter can hide (CJ, 2026-12-29: "Saw a kill count
+        // line as SPAM, not read: Your Brutus kill count is: 662.").
+        if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM) { if (kcLine) { unread = "Saw a kill count line as " + event.getType() + ", not read: " + text; } return; }
         if (kc.accept(text, client.getTickCount()) == null && kcLine) { unread = "Saw a kill count line it couldn't read: " + text; }
 
     }
