@@ -29,6 +29,9 @@ public class KillCountCollector
     }
     public static Count parse(String message, int tick)
     {
+        // The game puts non-breaking spaces in some messages; Dink swaps them for spaces too. Without this a kill
+        // count message that looked right never matched (CJ, 2026-12-29: "Your Brutus kill count is: 659", nothing).
+        message = message.replace('\u00A0', ' ');
         Matcher primary = PRIMARY.matcher(message), secondary = SECONDARY.matcher(message);
         String name, value;
         if (primary.find()) { name = primary.group(1); value = primary.group(3); }

@@ -31,12 +31,17 @@ public class ProgressBatcher
      * plugin or on website"): without it nobody could tell a kill the plugin never saw from one the site refused.
      */
     private static volatile String bountyStatus = "";
+    private volatile String unread = "";
+    private Instant sessionFrom = Instant.now();
     public static String bountyStatus() { return bountyStatus; }
     private static final java.time.format.DateTimeFormatter CLOCK = java.time.format.DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).withZone(java.time.ZoneId.systemDefault());
     @Subscribe public void onChatMessage(ChatMessage event)
     {
-        if (event.getType() != ChatMessageType.GAMEMESSAGE) { return; }
-        kc.accept(Text.removeTags(event.getMessage()), client.getTickCount());
+        String text = Text.removeTags(event.getMessage());
+        // A kill count line of another chat type, or one that didn't read, is named on the Bounties tab (CJ, 2026-12-29).
+        boolean kcLine = text.replace('\u00A0', ' ').toLowerCase(Locale.ROOT).contains("count is");
+        if (event.getType() != ChatMessageType.GAMEMESSAGE) { if (kcLine) { unread = "Saw a kill count line as " + event.getType() + ", not read: " + text; } return; }
+        if (kc.accept(text, client.getTickCount()) == null && kcLine) { unread = "Saw a kill count line it couldn't read: " + text; }
 
     }
     public void tick(Instant now)
@@ -66,7 +71,7 @@ public class ProgressBatcher
         boolean bountyRows = false;
         for (String boss : hunted) { if (kc.get(boss) != null) { bountyRows = true; } }
         if (hunted.isEmpty()) { bountyStatus = ""; }
-        else if (!bountyRows) { bountyStatus = "No kill message for " + String.join(", ", hunted) + " seen since you logged in. Kills show once the game says \"Your ... kill count is\"."; }
+        else if (!bountyRows) { bountyStatus = unread.isEmpty() ? "No kill message for " + String.join(", ", hunted) + " seen since " + CLOCK.format(sessionFrom) + ". Kills show once the game says \"Your ... kill count is\"." : unread; }
         JsonArray activity = new JsonArray(); activeSeconds.forEach((id, seconds) -> { if (seconds > 0) { activity.add(Json.obj("eventId", id, "seconds", Math.min(900, seconds))); } });
         if (xpRows.size() == 0 && kcRows.size() == 0 && activity.size() == 0) { return; }
         final boolean bounty = bountyRows;
@@ -129,5 +134,5 @@ public class ProgressBatcher
      * Keeps {@code next}: the site counts its five minutes per key, not per login, so starting over on
      * each world hop sent progress too soon and filled chat with "couldn't reach the site" (2026-11-30).
      */
-    public void reset() { observedAt = null; activeSeconds.clear(); }
+    public void reset() { observedAt = null; activeSeconds.clear(); sessionFrom = Instant.now(); unread = ""; }
 }
