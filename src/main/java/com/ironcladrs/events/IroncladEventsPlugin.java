@@ -56,6 +56,7 @@ public class IroncladEventsPlugin extends Plugin
     @Inject private ApiClient api;
     @Inject private SyncService sync;
     @Inject private Outbox outbox;
+    @Inject private com.ironcladrs.events.account.OutfitSnapshot outfit;
     @Inject private ErrorReports errors;
     @Inject private ChatNotices notices;
     @Inject private net.runelite.client.ui.overlay.OverlayManager overlayManager;
@@ -267,6 +268,17 @@ public class IroncladEventsPlugin extends Plugin
             { dispatch(generation, () -> pictures.capture(bytes -> SwingUtilities.invokeLater(() -> { if (running && generation == guard.generation()) { preview.accept(bytes); } }))); }
             @Override public void picture(long event, long precheck, String value, String note, byte[] bytes)
             { dispatch(generation, () -> pictures.send(event, precheck, value, note, bytes)); }
+            @Override public void sendLook(Consumer<String> done)
+            {
+                dispatch(generation, () -> {
+                    com.google.gson.JsonObject look = outfit.capture();
+                    if (look == null) { done.accept("Log in to send your look."); return; }
+                    boolean queued = outbox.submit("outfit", "/outfit", look, null, result -> done.accept(result.success()
+                        ? "Sent. Open Fashionscape on the site to see it."
+                        : "Not sent: " + result.message()));
+                    if (!queued) { done.accept("Not sent. Check that Connect is on in settings."); }
+                });
+            }
             @Override public void respond(long id, String response)
             { if (id >= 0 && Arrays.asList("on_it", "done", "cant").contains(response))
               { dispatch(generation, () -> outbox.submit("captain", "/recommendations/" + id + "/response", Json.obj("response", response), null, ignored -> {})); } }

@@ -50,6 +50,8 @@ public class Consent
             case "prechecks": return true;
             case "bankPrechecks": return config.bankPrechecks();
             case "captain": return true;
+            // Sent only when the member presses Send my look; the press is the consent.
+            case "outfit": return true;
             case "progress": return config.liveProgress();
             case "account": return config.syncCollectionLog() || config.syncCombatAchievements() || config.syncQuests() || config.syncLevels();
             case "pbs": return config.autoPbs();

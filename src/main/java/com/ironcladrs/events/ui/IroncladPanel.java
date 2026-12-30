@@ -30,6 +30,8 @@ public final class IroncladPanel extends PluginPanel
         default void clanCopy() {}
         default void link() {}
         default void cancelLink() {}
+        /** Read the member's own outfit and send it; {@code done} gets the words to show. */
+        default void sendLook(java.util.function.Consumer<String> done) {}
     }
     private final IroncladEventsConfig config;
     private final ItemManager items;
@@ -42,6 +44,8 @@ public final class IroncladPanel extends PluginPanel
     private Map<String, JsonObject> bank = Collections.emptyMap();
     private int unsent;
     private String status = "";
+    /** What happened to the last Send my look, kept across redraws. */
+    private String lookStatus = "";
     private boolean showSetup;
     private final JPanel bankContent = Ui.column();
     private final JLabel statusLabel = Ui.text("");
@@ -236,11 +240,22 @@ public final class IroncladPanel extends PluginPanel
             if (closed.add("seen:claims:ranks") && ready == 0) { closed.add("claims:ranks"); }
             Ui.section(content, "claims:ranks", "My ranks", ready > 0 ? ready + " ready" : null, ready > 0 ? Ui.DONE : Ui.MUTED, closed).add(new RanksCard(ranks));
         }
+        // My look, folded until opened, while the site takes outfits (user, 2026-12-30).
+        if (state.feature("outfit"))
+        {
+            if (closed.add("seen:claims:look")) { closed.add("claims:look"); }
+            Ui.section(content, "claims:look", "My look", closed).add(new LookCard(lookStatus, this::sendLook));
+        }
         content.add(new ClaimsList(Json.array(state.sync(), "claims"), state.events(), -1, 25, closed));
         // Clan defaults at the bottom, folded until opened (Proposal note 11).
         if (closed.add("seen:claims:defaults")) { closed.add("claims:defaults"); }
         boolean on = ClanSettingsCard.fullyOn(config, state);
         Ui.section(content, "claims:defaults", "Clan defaults", on ? "On" : "Off", on ? Ui.DONE : Ui.MUTED, closed).add(new ClanSettingsCard(config, state, actions));
+    }
+    private void sendLook()
+    {
+        lookStatus = "Sending your look…"; render();
+        actions.sendLook(words -> SwingUtilities.invokeLater(() -> { lookStatus = words; render(); }));
     }
     private void renderBounties()
     {
