@@ -76,7 +76,8 @@ public class RedesignTest
         claims.add(Json.obj("eventId", 2, "eventName", "Winter Bingo", "label", "Older win", "status", "denied", "at", "2026-12-08 10:00:00"));
         claims.add(Json.obj("eventId", 2, "eventName", "Winter Bingo", "label", "Newest", "status", "approved", "at", "2026-12-09 10:00:00"));
         Set<String> closed = new HashSet<>();
-        ClaimsList list = new ClaimsList(claims, new JsonArray(), -1, 25, closed);
+        JsonArray events = new JsonArray(); events.add(Json.obj("id", 2, "name", "Winter Bingo", "endsAt", "2099-01-01T00:00:00Z"));
+        ClaimsList list = new ClaimsList(claims, events, -1, 25, closed);
         List<String> text = new ArrayList<>();
         for (Component c : all(list, new ArrayList<>())) { if (c instanceof JLabel && ((JLabel) c).getText() != null) { text.add(((JLabel) c).getText().replaceAll("<[^>]+>", "")); } }
         String joined = String.join(" | ", text);
@@ -84,6 +85,9 @@ public class RedesignTest
         assertTrue(joined, joined.indexOf("Newest") < joined.indexOf("Older win"));
         assertFalse("The newest event starts open", closed.contains("claims:event:2"));
         assertTrue("Older events start folded", closed.contains("claims:event:1"));
+        // CJ, 2026-12-30: finished events in one folded box at the bottom.
+        assertTrue(joined, joined.indexOf("Finished events") > joined.indexOf("Winter Bingo") && joined.indexOf("Finished events") < joined.indexOf("Summer Bingo"));
+        assertTrue("The finished box starts folded", closed.contains("claims:finished"));
     }
 
     @Test public void theBoardCanBeSearchedWithoutTheList()

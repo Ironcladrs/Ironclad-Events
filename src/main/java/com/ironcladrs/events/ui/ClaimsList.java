@@ -28,6 +28,8 @@ public final class ClaimsList extends JPanel
     private final java.util.Map<Long, String> names = new java.util.HashMap<>();
     /** Folded event boxes, the panel's own set, so a sync never reopens them. */
     private final java.util.Set<String> closed;
+    /** Live and upcoming events; a claim from any other event goes in the folded Finished events box. */
+    private final java.util.Set<Long> current = new java.util.HashSet<>();
 
     public ClaimsList(JsonArray all, long eventId, int cap) { this(all, new JsonArray(), eventId, cap, new java.util.HashSet<>()); }
 
@@ -38,12 +40,15 @@ public final class ClaimsList extends JPanel
         {
             if (!e.isJsonObject()) { continue; } JsonObject ev = e.getAsJsonObject(); long id = Json.number(ev, "id", -1);
             tasks.put(id, Json.array(ev, "tasks")); names.put(id, Json.text(ev, "name"));
+            Instant end = Json.time(Json.text(ev, "endsAt")); if (end == null || end.isAfter(Instant.now())) { current.add(id); }
         }
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(Component.LEFT_ALIGNMENT);
         for (JsonElement value : all)
         {
             if (!value.isJsonObject()) { continue; } JsonObject claim = value.getAsJsonObject();
             if (eventId >= 0 && Json.number(claim, "eventId", -1) != eventId) { continue; }
+            // One event's own list (the Event tab) never splits off a Finished box.
+            if (eventId >= 0) { current.add(eventId); }
             if (claims.size() >= cap) { break; }
             claims.add(claim);
         }
@@ -73,14 +78,26 @@ public final class ClaimsList extends JPanel
             byEvent.computeIfAbsent(Json.number(claim, "eventId", -1), k -> new ArrayList<>()).add(claim);
         }
         Instant now = Instant.now(); int shown = 0, group = 0;
-        for (java.util.Map.Entry<Long, List<JsonObject>> entry : byEvent.entrySet())
+        // Finished events go last, in one box that starts folded, each event folded inside it (CJ, 2026-12-30:
+        // "my claims will get messy with all the events we have finished").
+        long finished = byEvent.keySet().stream().filter(id -> !current.contains(id)).count();
+        JPanel old = null;
+        if (finished > 0)
+        {
+            if (byEvent.keySet().stream().anyMatch(current::contains) && closed.add("seen:claims:finished")) { closed.add("claims:finished"); }
+        }
+        List<java.util.Map.Entry<Long, List<JsonObject>>> ordered = new ArrayList<>(byEvent.entrySet());
+        ordered.sort(Comparator.comparingInt((java.util.Map.Entry<Long, List<JsonObject>> e) -> current.contains(e.getKey()) ? 0 : 1));
+        for (java.util.Map.Entry<Long, List<JsonObject>> entry : ordered)
         {
             long id = entry.getKey(); List<JsonObject> rows = entry.getValue();
+            boolean done = !current.contains(id);
+            if (done && old == null) { old = Ui.section(this, "claims:finished", "Finished events", Long.toString(finished), closed); }
             String key = "claims:event:" + id;
-            if (closed.add("seen:" + key) && group > 0) { closed.add(key); }
+            if (closed.add("seen:" + key) && (group > 0 || done)) { closed.add(key); }
             group++;
             String name = Json.text(rows.get(0), "eventName"); if (name.isEmpty()) { name = names.getOrDefault(id, ""); } if (name.isEmpty()) { name = "Earlier event"; }
-            JPanel body = Ui.section(this, key, name, Integer.toString(rows.size()), closed);
+            JPanel body = Ui.section(done ? old : this, key, name, Integer.toString(rows.size()), closed);
             int n = 0;
             for (JsonObject claim : rows)
             {

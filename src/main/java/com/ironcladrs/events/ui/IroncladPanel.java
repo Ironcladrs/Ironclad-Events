@@ -265,6 +265,8 @@ public final class IroncladPanel extends PluginPanel
             : !state.feature("progress") ? "The plugin isn't sending your kills: the site has plugin progress switched off. Wise Old Man still counts." : "";
         String sent = com.ironcladrs.events.progress.ProgressBatcher.bountyStatus();
         if (blocked.isEmpty() && !sent.isEmpty()) { content.add(Ui.muted(sent, Ui.WIDTH)); Ui.gap(content, 4); }
+        // Also at the top, where it is seen first (CJ, 2026-12-30: turning the switch off showed only the clan defaults offer).
+        if (!blocked.isEmpty()) { JLabel why = Ui.text(blocked, Ui.WIDTH); why.setForeground(Ui.WAITING); content.add(why); Ui.gap(content, 4); }
         content.add(new BountyList(Json.array(state.syncView(), "bounties"), java.time.Instant.now(), blocked, live));
     }
     /** The event picker (when there is more than one) and the chosen event; shared by the Event and My team tabs. */
