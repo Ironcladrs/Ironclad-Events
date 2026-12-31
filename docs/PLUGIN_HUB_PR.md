@@ -48,6 +48,8 @@ Connect and its warning.
 > - **Kill counts read reliably.** Kill-count lines are also read when the game sends them as filtered (SPAM) game
 >   messages, and non-breaking spaces are treated as spaces, as Dink does. Before this some bosses' counts were
 >   never read.
+> - **Finished events folded.** In My claims, claims from events that are over sit in one folded "Finished events"
+>   box at the bottom of the panel.
 > - **Send my look.** The My claims tab gets a "My look" box, shown only while the site has outfit uploads on. Its
 >   button sends the local player's worn item ids, body kit and colours from the client's own `PlayerComposition`,
 >   once per press, so the clan site can show the member's character on their event player cards. Nothing is read
