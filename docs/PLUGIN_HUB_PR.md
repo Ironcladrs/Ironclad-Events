@@ -30,7 +30,7 @@ Connect and its warning.
 
 **Description:**
 
-> Update to 1.1.11. No new dependencies, URLs, menu actions, client scripts or settings. Everything still goes only
+> Update to 1.1.11 (`docs/audits/2026-12-30.md`). No new dependencies, URLs, menu actions, client scripts or settings. Everything still goes only
 > to `https://ironcladrs.com` through the injected OkHttp client.
 >
 > - **Rank alert in chat.** When the clan's site says a member looks ready for a clan rank, the plugin shows one fixed
@@ -50,6 +50,8 @@ Connect and its warning.
 >   never read.
 > - **Finished events folded.** In My claims, claims from events that are over sit in one folded "Finished events"
 >   box at the bottom of the panel.
+> - **One failed upload no longer holds up the rest.** An upload that can't start is dropped with a note to its
+>   owner instead of leaving the upload queue waiting.
 > - **Send my look.** The My claims tab gets a "My look" box, shown only while the site has outfit uploads on. Its
 >   button sends the local player's worn item ids, body kit and colours from the client's own `PlayerComposition`,
 >   once per press, so the clan site can show the member's character on their event player cards. Nothing is read
