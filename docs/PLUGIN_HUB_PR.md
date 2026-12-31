@@ -20,6 +20,25 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.12 update PR
+
+**Title:** `Update Ironclad Events to 1.1.12`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.12 (`docs/audits/2026-12-31.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or uploads.
+>
+> - **Finished tiles fold away.** In the plugin's own side panel, once the clan site says a task is finished for
+>   good, done tasks start hidden behind "Show done (N)" and lose their "Counts" line, and Live progress rows that
+>   only count for finished tasks fold behind "Show N finished". Display only: what is uploaded is unchanged.
+>
+> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+>
+> Generated-by: Claude Code
+
 ## 1.1.11 update PR
 
 **Title:** `Update Ironclad Events to 1.1.11`
