@@ -27,6 +27,9 @@ public class ApiClient
     private final Set<Call> kept = ConcurrentHashMap.newKeySet();
     private OkHttpClient transport;
 
+    /** Every endpoint the plugin may call; one missing here stalled the whole upload queue (2026-12-30, /outfit). */
+    public static boolean allowed(String path)
+    { return path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|diagnostics|outfit|session|recommendations/[0-9]+/response)"); }
     public void request(PlayerGuard.Identity identity, String method, String path, JsonObject payload,
                         byte[] image, String etag, Consumer<Result> callback)
     { request(identity, method, path, payload, image, etag, false, callback); }
@@ -34,7 +37,7 @@ public class ApiClient
                         byte[] image, String etag, boolean survivesSessionChange, Consumer<Result> callback)
     {
         if (identity == null) { callback.accept(new Result(0, Json.obj("message", "Log in and connect first."), "", false)); return; }
-        if (!path.matches("/(hello|sync|loot|death|activity|precheck|precheck/attest|progress|account|pb|chat|diagnostics|session|recommendations/[0-9]+/response)"))
+        if (!allowed(path))
         { throw new IllegalArgumentException("Unsupported plugin endpoint"); }
         // A drop with a screenshot can take the site more than RuneLite's default 10 seconds to file;
         // giving up early made a received upload look like an outage (user, 2026-11-30).

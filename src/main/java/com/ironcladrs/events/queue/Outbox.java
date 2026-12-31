@@ -67,6 +67,13 @@ public class Outbox
         byte[] image = pictures ? entry.image : null;
         if ("/precheck".equals(entry.path) && image == null) { busy = false; discard(entry, "A precheck without its picture was not sent."); return; }
         // Kept through a session change (ApiClient.cancelAll leaves uploads alone), so its answer always arrives.
+        // A request that can't even start must not leave the queue busy forever: Send my look's path was missing from
+        // the client's list, the throw kept busy set, and every upload behind it waited (CJ, 2026-12-30: "6 waiting to send").
+        try { send(entry, image); }
+        catch (RuntimeException ex) { busy = false; discard(entry, "This upload could not be sent."); errors.exception("outbox", ex); }
+    }
+    private void send(Entry entry, byte[] image)
+    {
         api.request(entry.who, "POST", entry.path, entry.payload, image, null, true, result -> {
             if (!entries.contains(entry)) { return; } busy = false;
             if (result.success())
