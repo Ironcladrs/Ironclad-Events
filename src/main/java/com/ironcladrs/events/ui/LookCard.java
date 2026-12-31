@@ -16,7 +16,9 @@ public final class LookCard extends JPanel
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setAlignmentX(LEFT_ALIGNMENT); setOpaque(false);
         add(Ui.muted("Send the outfit you are wearing now. It shows on your event player cards and in Fashionscape on the site.", Ui.CARD_WIDTH));
         Ui.gap(this, 4);
-        add(Ui.buttons(Ui.primary("Send my look", send), Ui.button("Open Fashionscape", () -> net.runelite.client.util.LinkBrowser.browse(PAGE))));
+        // One button per row: side by side both names were cut off ("Send my l...", CJ's screenshot, 2026-12-30).
+        add(Ui.fit(Ui.primary("Send my look", send))); Ui.gap(this, 4);
+        add(Ui.fit(Ui.button("Open Fashionscape", () -> net.runelite.client.util.LinkBrowser.browse(PAGE)))); Ui.gap(this, 4);
         if (status != null && !status.isEmpty()) { add(Ui.text(status, Ui.CARD_WIDTH)); }
     }
 }
