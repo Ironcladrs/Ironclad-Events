@@ -74,4 +74,40 @@ public class LiveProgressTest
         assertEquals("kree'arra", LiveTotals.metric("Kree'Arra"));
         assertEquals("clue_scrolls_hard", LiveTotals.metric("clue scroll (hard)"));
     }
+
+    /** User, 2026-12-31: "hide tracking on completed tiles". A finished row folds away; an open one stays. */
+    @Test public void finishedRowsFoldAwayBehindALink()
+    {
+        JsonObject vorkath = Json.obj("label", "vorkath", "metric", "vorkath", "kind", "kc", "start", 100, "reported", 105, "confirmed", 105, "confirmedText", "105", "provisionalText", "", "finished", true);
+        EventCard card = card(vorkath, magic());
+        String text = shown(card);
+        assertTrue(text, text.contains("Magic XP | 12,000")); assertFalse(text, text.contains("Vorkath"));
+        assertTrue(text, text.contains("1 open"));
+        javax.swing.JButton link = button(card, "Show 1 finished"); assertNotNull(link); link.doClick();
+        assertTrue(shown(card), shown(card).contains("Vorkath | 105"));
+        assertNotNull(button(card, "Hide finished"));
+    }
+
+    /** Domination's held tiles never send `finished`: every running total stays in view. */
+    @Test public void heldOrOlderRowsAllStayInView()
+    {
+        EventCard card = card(magic(), Json.obj("label", "vorkath", "metric", "vorkath", "kind", "kc", "start", 100, "reported", 105, "confirmed", 105, "confirmedText", "105", "provisionalText", ""));
+        String text = shown(card); assertTrue(text, text.contains("Magic XP") && text.contains("Vorkath")); assertNull(button(card, "finished"));
+    }
+
+    @Test public void everyRowFinishedSaysSo()
+    {
+        JsonObject row = magic(); row.addProperty("finished", true);
+        String text = shown(card(row)); assertTrue(text, text.contains("Every task this counts for is done.")); assertFalse(text, text.contains("Magic XP"));
+    }
+
+    private static javax.swing.JButton button(Container at, String text)
+    {
+        for (Component c : at.getComponents())
+        {
+            if (c instanceof javax.swing.JButton && ((javax.swing.JButton) c).getText() != null && ((javax.swing.JButton) c).getText().contains(text)) { return (javax.swing.JButton) c; }
+            if (c instanceof Container) { javax.swing.JButton b = button((Container) c, text); if (b != null) { return b; } }
+        }
+        return null;
+    }
 }

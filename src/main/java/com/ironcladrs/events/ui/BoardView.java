@@ -172,7 +172,8 @@ final class BoardView extends JPanel
             String progress = Json.text(t.task, "progressText");
             if (!progress.isEmpty() && !t.done) { words.add(Ui.muted(progress, Ui.BESIDE_ICON - 10)); }
             String accepts = Json.text(t.task, "accepts");
-            if (!accepts.isEmpty()) { words.add(Ui.muted("Counts: " + accepts, Ui.BESIDE_ICON - 10)); }
+            // A tile done for good drops what counts for it (user, 2026-12-31: finished tiles felt cluttered).
+            if (!accepts.isEmpty() && !Json.flag(t.task, "finished")) { words.add(Ui.muted("Counts: " + accepts, Ui.BESIDE_ICON - 10)); }
             String url = Json.text(t.task, "url");
             if (Ui.allowedLink(url)) { words.add(Ui.textLink("Open tile on site", () -> net.runelite.client.util.LinkBrowser.browse(url))); }
             card.add(words, BorderLayout.CENTER);

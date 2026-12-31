@@ -107,4 +107,31 @@ public class TaskListTest
         TaskList list = new TaskList(tasks, null);
         javax.swing.JButton b = button(list, "done"); assertTrue(b == null || !b.isVisible());
     }
+
+    /** User, 2026-12-31: on Advent "it felt cluttered". Once a task is finished for good, done tasks start hidden and lose their Counts line. */
+    @Test public void finishedTasksStartHiddenWithoutTheirCountsLine()
+    {
+        JsonArray tasks = new JsonArray();
+        tasks.add(Json.obj("category", "Day 1", "label", "Kraken", "done", true, "finished", true, "accepts", "Trident of the seas"));
+        tasks.add(Json.obj("category", "Day 2", "label", "Zulrah", "accepts", "Tanzanite fang"));
+        Set<String> titles = new HashSet<>(Arrays.asList("Kraken", "Zulrah", "Trident of the seas", "Tanzanite fang"));
+        Map<String, String> memory = new HashMap<>();
+        TaskList list = new TaskList(tasks, null, memory, "e1:");
+        assertEquals(Arrays.asList("Zulrah", "Tanzanite fang"), visibleTitles(list, list, titles));
+        button(list, "Show done (1)").doClick();
+        assertEquals(Arrays.asList("Kraken", "Zulrah", "Tanzanite fang"), visibleTitles(list, list, titles));
+        TaskList again = new TaskList(tasks, null, memory, "e1:");
+        assertEquals("the member's choice to show them survives a sync", 3, visibleTitles(again, again, titles).size());
+    }
+
+    /** A Domination tile your team holds is done but can be lost: it stays in view with what counts. */
+    @Test public void heldTasksStayInViewWithTheirCounts()
+    {
+        JsonArray tasks = new JsonArray();
+        tasks.add(Json.obj("category", "Kingdom", "label", "Kraken", "done", true, "accepts", "Trident of the seas"));
+        tasks.add(Json.obj("category", "Kingdom", "label", "Zulrah"));
+        Set<String> titles = new HashSet<>(Arrays.asList("Kraken", "Zulrah", "Trident of the seas"));
+        TaskList list = new TaskList(tasks, null, new HashMap<>(), "e1:");
+        assertEquals(Arrays.asList("Zulrah", "Kraken", "Trident of the seas"), visibleTitles(list, list, titles));
+    }
 }

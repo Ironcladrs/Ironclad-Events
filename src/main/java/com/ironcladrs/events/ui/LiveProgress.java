@@ -15,6 +15,9 @@ import javax.swing.JPanel;
  * The Live progress box: gains since the event started. The site sends each line's start; the plugin
  * counts from it as XP lands (user, 2026-12-02), so the number moves without waiting for the five-minute
  * upload. {@link #live} only changes label text: it never rebuilds the panel.
+ * A row the site marks `finished` counts only for tasks done for good (user, 2026-12-31: "hide tracking on
+ * completed tiles"): those go last, folded behind "Show N finished", and keep counting in case one is opened.
+ * Domination and other held or repeatable tasks never send it, so their running totals stay in view.
  */
 final class LiveProgress
 {
@@ -29,17 +32,31 @@ final class LiveProgress
     /** Text width beside the 32 px picture. */
     private static final int WORDS = Ui.WIDTH - 40;
 
+    /** The rows still being worked on, for the box's count. */
+    static int open(JsonArray rows)
+    {
+        int n = 0; for (JsonElement e : rows) { if (e.isJsonObject() && !Json.flag(e.getAsJsonObject(), "finished")) { n++; } } return n;
+    }
+
     LiveProgress(JPanel body, JsonArray rows)
     {
-        int count = 0; List<JPanel> extra = new ArrayList<>();
+        int count = 0; List<JPanel> extra = new ArrayList<>(), finished = new ArrayList<>();
+        List<JsonObject> ordered = new ArrayList<>(), done = new ArrayList<>();
         for (JsonElement element : rows)
         {
-            if (++count > 100) { break; } if (!element.isJsonObject()) { continue; }
-            JsonObject row = element.getAsJsonObject();
+            if (ordered.size() + done.size() >= 100) { break; } if (!element.isJsonObject()) { continue; }
+            JsonObject row = element.getAsJsonObject(); (Json.flag(row, "finished") ? done : ordered).add(row);
+        }
+        int openRows = ordered.size(); ordered.addAll(done);
+        if (openRows == 0) { body.add(Ui.muted("Every task this counts for is done.", Ui.WIDTH)); }
+        for (JsonObject row : ordered)
+        {
+            // The open rows' "Show N more" sits under them, above the folded finished ones.
+            if (++count == openRows + 1) { fold(body, extra, " more", "Show fewer"); }
             // One row per skill or kill count: name, the live number in bold, and what is waiting (Proposal note 9).
             // Its height follows its text, which live() changes after it is laid out.
             JPanel group = new JPanel() { @Override public java.awt.Dimension getMaximumSize() { return new java.awt.Dimension(Integer.MAX_VALUE, getPreferredSize().height); } };
-            group.setLayout(new javax.swing.BoxLayout(group, javax.swing.BoxLayout.Y_AXIS)); group.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT); group.setOpaque(false); if (count > 1) { group.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0)); }
+            group.setLayout(new javax.swing.BoxLayout(group, javax.swing.BoxLayout.Y_AXIS)); group.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT); group.setOpaque(false); if (count > 1 || openRows == 0) { group.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0)); }
             // A 32 px picture beside each row (design canvas): the skill's icon, or crossed swords for a kill count.
             JPanel pictured = new JPanel(new java.awt.BorderLayout(8, 0)); pictured.setOpaque(false); pictured.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
             Pics.Pic skill = Pics.skill(Json.text(row, "metric"), 25);
@@ -51,18 +68,24 @@ final class LiveProgress
             value.setFont(net.runelite.client.ui.FontManager.getRunescapeBoldFont()); value.setForeground(java.awt.Color.WHITE);
             JLabel waiting = Ui.muted("", WORDS); Ui.gap(words, 4); words.add(waiting);
             lines.add(new Line(row, value, waiting)); body.add(group);
-            if (lines.size() > SHOWN) { group.setVisible(false); extra.add(group); }
+            if (count > openRows) { group.setVisible(false); finished.add(group); }
+            else if (count > SHOWN) { group.setVisible(false); extra.add(group); }
         }
-        if (!extra.isEmpty())
-        {
-            javax.swing.JButton more = Ui.textLink("Show " + extra.size() + " more", () -> {});
-            more.addActionListener(e -> {
-                boolean open = !extra.get(0).isVisible(); for (JPanel g : extra) { g.setVisible(open); }
-                more.setText("<html><u>" + (open ? "Show fewer" : "Show " + extra.size() + " more") + "</u></html>"); body.revalidate(); body.repaint();
-            });
-            Ui.gap(body, 4); body.add(more);
-        }
+        if (count == openRows) { fold(body, extra, " more", "Show fewer"); }
+        fold(body, finished, " finished", "Hide finished");
         live(Collections.emptyMap());
+    }
+
+    /** A "Show N more" or "Show N finished" link that opens and shuts `groups`. */
+    private static void fold(JPanel body, List<JPanel> groups, String what, String shut)
+    {
+        if (groups.isEmpty()) { return; }
+        javax.swing.JButton link = Ui.textLink("Show " + groups.size() + what, () -> {});
+        link.addActionListener(e -> {
+            boolean open = !groups.get(0).isVisible(); for (JPanel g : groups) { g.setVisible(open); }
+            link.setText("<html><u>" + (open ? shut : "Show " + groups.size() + what) + "</u></html>"); body.revalidate(); body.repaint();
+        });
+        Ui.gap(body, 4); body.add(link);
     }
 
     /** Redraw every line from the current totals (metric → value); a metric with no live value keeps the site's figures. */

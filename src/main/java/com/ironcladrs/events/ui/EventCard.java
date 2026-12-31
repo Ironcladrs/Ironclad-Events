@@ -246,7 +246,8 @@ public final class EventCard extends JPanel
         JsonArray progressRows = Json.array(event, "progress");
         if (progressRows.size() > 0)
         {
-            JPanel progress = Ui.section(this, key + "progress", "Live progress", Integer.toString(progressRows.size()), closed);
+            int openRows = LiveProgress.open(progressRows);
+            JPanel progress = Ui.section(this, key + "progress", "Live progress", openRows == progressRows.size() ? Integer.toString(openRows) : openRows + " open", closed);
             liveProgress = new LiveProgress(progress, progressRows);
         }
     }

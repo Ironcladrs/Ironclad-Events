@@ -17,6 +17,9 @@ import net.runelite.client.game.ItemManager;
  * ones after them (2026-12-20), and "Hide done" takes the done ones out of the list and the search; that
  * choice lives in the panel's `memory`, so a sync keeps it. Searching, Show all and Hide done only hide or
  * show rows the list already has, so none of them rebuilds the panel.
+ * A task the site marks `finished` is done for good (a bingo or Advent tile, a captured race target): its
+ * tracking is clutter (user, 2026-12-31), so its "Counts" line goes and done tasks start hidden whenever one
+ * is finished. A tile a team only holds (Domination, Tug) is done but never finished, so it keeps showing.
  */
 public final class TaskList extends JPanel
 {
@@ -31,7 +34,7 @@ public final class TaskList extends JPanel
     private final JLabel allDone = Ui.muted("Every task is done.", Ui.WIDTH);
     private final Map<String, String> memory;
     private final String hideKey;
-    private int doneCount;
+    private int doneCount, finishedCount;
     private final JLabel matches = Ui.muted("", Ui.WIDTH);
     private boolean all;
     private String query = "";
@@ -43,7 +46,7 @@ public final class TaskList extends JPanel
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS)); setOpaque(false); setAlignmentX(Component.LEFT_ALIGNMENT);
         JTextField search = new JTextField(); search.setToolTipText("Search by task, boss, item or activity");
         add(Ui.searchBox(search, "Search tasks"));
-        hideDoneLink = Ui.textLink("Hide done", () -> { if (hidingDone()) { memory.remove(hideKey); } else { memory.put(hideKey, "1"); } filter(); });
+        hideDoneLink = Ui.textLink("Hide done", () -> { memory.put(hideKey, hidingDone() ? "0" : "1"); filter(); });
         add(hideDoneLink); add(matches); add(allDone); Ui.gap(this, 4);
         String category = null; int count = 0;
         for (JsonObject task : byCategory(tasks))
@@ -75,14 +78,14 @@ public final class TaskList extends JPanel
             // What counts for it, in the staff's own words (2026-11-27: "show what is accepted"), cut to the first three
             // so a raid's dozen uniques doesn't fill the list (2026-12-09); the full list is in the tooltip and the search.
             String accepts = Json.text(task, "accepts");
-            if (!accepts.isEmpty())
+            if (!accepts.isEmpty() && !Json.flag(task, "finished"))
             {
                 if (stack == null) { stack = Ui.column(); stack.setOpaque(false); stack.add(row); }
                 JLabel counts = Ui.muted("Counts: " + shortCounts(accepts), Ui.WIDTH - 26); counts.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0));
                 counts.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>"); stack.add(counts);
             }
             if (stack != null) { wrapped = Ui.fit(stack); }
-            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); doneRows.add(isDone); if (isDone) { doneCount++; } add(wrapped);
+            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); doneRows.add(isDone); if (isDone) { doneCount++; } if (Json.flag(task, "finished")) { finishedCount++; } add(wrapped);
         }
         more = Ui.textLink("Show all", () -> { all = !all; filter(); });
         add(more);
@@ -107,7 +110,8 @@ public final class TaskList extends JPanel
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:your team |you )?([\\d,]+) of ([\\d,]+)$").matcher(text == null ? "" : text.trim());
         return m.find() ? m.group(1) + "/" + m.group(2) : "";
     }
-    private boolean hidingDone() { return memory.containsKey(hideKey); }
+    /** The member's own choice ("1" hide, "0" show) wins; with none, done tasks start hidden once any is finished. */
+    private boolean hidingDone() { String choice = memory.get(hideKey); return choice == null ? finishedCount > 0 : "1".equals(choice); }
     private void filter()
     {
         boolean hide = hidingDone() && doneCount > 0;
