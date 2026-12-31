@@ -7,9 +7,19 @@
 The Hub builds the exact commit named in its entry file, so pushing here changes nothing for players until a new Hub PR lands.
 
 1. Finish the change here, pass `./gradlew build` and the manual test guide, push, and note the full commit hash.
-2. In `runelite/plugin-hub`, edit `plugins/ironclad-events` and change only `commit=` to that hash.
-3. Keep `authors=cjlund9`. This repo belongs to a GitHub organization, so the Hub only lets the accounts named there update the plugin (reviewer, 2026-11-28). Open the PR from that account; one from anyone else gets the "non-author" label and waits for a reviewer.
-4. Keep the `warning=` line, and reword it in the same PR if what the plugin sends changes.
+2. Change `commit=` in the clan's own copy of the Hub, **`Ironcladrs/plugin-hub`** (a fork of `runelite/plugin-hub`). Signed in to GitHub as the plugin's author, open
+   `https://github.com/Ironcladrs/plugin-hub/edit/master/plugins/ironclad-events`, change only the `commit=` line, press **Commit changes…**, choose
+   "Create a new branch", and name it `ironclad-events-<version>` (for example `ironclad-events-1.1.12`) instead of GitHub's suggested `<account>-patch-N`.
+   If the fork is behind, press **Sync fork** on its front page first.
+3. Open the pull request with this link, putting the branch name in at the end (it is the only link that works: the fork lives under Ironcladrs, not under a person):
+   `https://github.com/runelite/plugin-hub/compare/master...Ironcladrs:plugin-hub:ironclad-events-<version>?expand=1`.
+   Check it says 1 commit and 1 changed file (`plugins/ironclad-events`), give it the title `Update Ironclad Events to <version>`, paste the description
+   written below for that version, and press **Create pull request**. Don't use "compare across forks" by hand: picking the wrong head repository there
+   shows "There isn't anything to compare" (2026-12-30).
+4. Keep `authors=cjlund9`. It names the GitHub account allowed to update the plugin, not a title: this repo belongs to a GitHub organization, so the Hub
+   only lets the accounts named there update it (reviewer, 2026-11-28). Open the PR while signed in as that account; one from anyone else gets the
+   "non-author" label and waits for a reviewer.
+5. Keep the `warning=` line, and reword it in the same PR if what the plugin sends changes.
 
 The entry file as merged:
 
@@ -343,7 +353,7 @@ unchanged: nothing new is sent, and clan broadcasts now send less.
 >
 > Generated-by: Claude Code
 
-Open it from the `cjlund9` account (the fork `cjlund9/plugin-hub`), so it isn't labelled non-author.
+Open it while signed in as the account in `authors=`, from the clan's fork `Ironcladrs/plugin-hub`, so it isn't labelled non-author (steps under "Releasing an update").
 
 ## Review notes sent with the first submission
 
