@@ -20,6 +20,28 @@ warning=This plugin submits your IP address, RSN, account id and the drops, prec
 authors=cjlund9
 ```
 
+## 1.1.13 update PR
+
+**Title:** `Update Ironclad Events to 1.1.13`
+
+**Entry file change:** only `commit=`. `warning=` and `authors=cjlund9` are unchanged: nothing new is sent.
+
+**Description:**
+
+> Update to 1.1.13 (`docs/audits/2027-01-01.md`). No new dependencies, URLs, menu actions, client scripts,
+> settings or kinds of upload.
+>
+> - **Fractured Archive personal bests.** The PB upload now pairs the Archive's own total completion time with its
+>   completion count, and counts the party from the Archive's party list (as Dink does), instead of taking the
+>   last boss's time and always saying solo.
+> - **Side panel fixes.** A team plan answer shows as soon as it is pressed; an ask about a task names that task;
+>   a Domination territory lists what counts for it on its row, with the full list wrapped on hover. While another
+>   sidebar panel is open, the panel waits to redraw until it is opened again.
+>
+> Not yet tested in game by the owner (update this line once it is). Covered by new unit tests, and the Hub rules test passes.
+>
+> Generated-by: Claude Code
+
 ## 1.1.12 update PR
 
 **Title:** `Update Ironclad Events to 1.1.12`
