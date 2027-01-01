@@ -35,8 +35,10 @@ authors=cjlund9
 >   completion count, and counts the party from the Archive's party list (as Dink does), instead of taking the
 >   last boss's time and always saying solo.
 > - **Side panel fixes.** A team plan answer shows as soon as it is pressed; an ask about a task names that task;
->   a Domination territory lists what counts for it on its row, with the full list wrapped on hover. While another
->   sidebar panel is open, the panel waits to redraw until it is opened again.
+>   a Domination territory lists what counts for it on its row, with the full list wrapped on hover.
+> - **Less work on the game thread.** Drop matching normalises each event's item lists once per sync instead of on
+>   every drop (about 50 ms per drop with two large events, now about 0.1 ms). Folded rows and long task lists are
+>   built only when shown, and the panel waits to redraw while another sidebar panel is open.
 >
 > Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
