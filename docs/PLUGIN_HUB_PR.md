@@ -35,7 +35,7 @@ authors=cjlund9
 >   good, done tasks start hidden behind "Show done (N)" and lose their "Counts" line, and Live progress rows that
 >   only count for finished tasks fold behind "Show N finished". Display only: what is uploaded is unchanged.
 >
-> Not yet tested in game; the Hub build runs the tests, including the Hub rules test.
+> Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
 > Generated-by: Claude Code
 
