@@ -52,8 +52,10 @@ public class LootSubmitter
         // Rare drops skip the value minimum unless "Rare drops must also meet value" is on.
         boolean viaRarity = rare && (!filters.rarityAndValue || valued);
         boolean wall = always || viaRarity || valued;
+        // A drop a bounty hunt is after goes like an event drop, under the same switch (it files to the hunt).
+        boolean bounty = !pk && LootMatcher.huntedBounty(sync.state().syncView(), items);
         if (pk) { event = false; }
-        if (event ? !config.autoDrops() : !(wall && config.wallOfFameDrops())) { return; }
+        if (event || bounty ? !config.autoDrops() : !(wall && config.wallOfFameDrops())) { return; }
         PlayerGuard.Identity who = guard.identity();
         JsonObject payload = Json.obj("occurredAt", at, "source", source, "items", items, "wallOfFame", config.wallOfFameDrops());
         // Tells the site why a drop below the minimum was sent, so it still reaches the wall.
@@ -70,9 +72,11 @@ public class LootSubmitter
                     // Immaculate Mole Skin"). An older site that doesn't say keeps the first item.
                     notices.filed(filedItem(filed, first), Json.text(filed, "label"), Json.text(filed, "kind") + ":" + Json.text(filed, "id"));
                 }
+                for (JsonElement value : Json.array(result.data, "bounties"))
+                { if (value.isJsonObject()) { notices.filed(first, "bounty " + Json.text(value.getAsJsonObject(), "title")); } }
             });
         };
-        // Event drops always carry proof; other drops only from the screenshot minimum up.
-        if (config.screenshots() && (event || rare || total >= filters.screenshotMinValue)) { screenshots.capture(send); } else { send.accept(null); }
+        // Event and bounty drops always carry proof; other drops only from the screenshot minimum up.
+        if (config.screenshots() && (event || bounty || rare || total >= filters.screenshotMinValue)) { screenshots.capture(send); } else { send.accept(null); }
     }
 }

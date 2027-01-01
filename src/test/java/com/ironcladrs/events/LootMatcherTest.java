@@ -36,4 +36,19 @@ public class LootMatcherTest
         assertFalse(LootMatcher.matches(new JsonArray(), 1000001, "boss", items(), now));
         assertFalse(LootMatcher.matches(events(new JsonObject()), Long.MAX_VALUE, "boss", items(), now));
     }
+    /** CJ, 2027-01-01: "When using plugin, when getting drop, it should auto submit". Only hunts the member joined count. */
+    @Test public void aDropABountyHuntIsAfterIsSent()
+    {
+        JsonObject hunting = Json.obj("state", "open", "huntItem", 4151, "me", Json.obj("initial", "none", "final", "none"));
+        JsonObject notJoined = Json.obj("state", "open", "huntItem", 4151);
+        JsonObject ended = Json.obj("state", "ended", "huntItem", 4151, "me", Json.obj("final", "pending"));
+        JsonObject other = Json.obj("state", "open", "huntItem", 11832, "me", Json.obj("final", "none"));
+        JsonArray mine = new JsonArray(); mine.add(hunting);
+        JsonArray rest = new JsonArray(); rest.add(notJoined); rest.add(ended); rest.add(other);
+        JsonObject sync = new JsonObject(); sync.add("bounties", mine);
+        assertTrue(LootMatcher.huntedBounty(sync, items()));
+        JsonObject none = new JsonObject(); none.add("bounties", rest);
+        assertFalse(LootMatcher.huntedBounty(none, items()));
+        assertFalse(LootMatcher.huntedBounty(new JsonObject(), items()));
+    }
 }

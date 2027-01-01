@@ -69,6 +69,9 @@ public final class BountyList extends JPanel
         card.add(Ui.line(Ui.pill("Wanted", Ui.GOLD), Ui.pill(stateWord(state), "open".equals(state) ? Ui.DONE : Ui.MUTED)));
         Ui.gap(card, 4);
         card.add(Ui.bold(Json.text(bounty, "title"), Ui.CARD_WIDTH));
+        // The staff's own description (CJ, 2027-01-01), kept short here; the site shows all of it.
+        String about = Json.text(bounty, "description").replaceAll("\\s+", " ").trim();
+        if (!about.isEmpty()) { card.add(Ui.text(about.length() > 240 ? about.substring(0, 239) + "…" : about, Ui.CARD_WIDTH)); }
         String limits = Json.text(bounty, "limitations");
         if (!limits.isEmpty()) { card.add(Ui.muted(limits, Ui.CARD_WIDTH)); }
         Ui.gap(card, 4);
@@ -96,9 +99,10 @@ public final class BountyList extends JPanel
         // A boss bounty takes no screenshots (CJ, 2026-12-28): its kills are the proof, and the goal finishes it.
         boolean counted = !Json.text(bounty, "metric").isEmpty();
         if (counted && "approved".equals(Json.text(me, "final"))) { JLabel done = Ui.text("Finished: you reached the goal. Staff pay out.", Ui.CARD_WIDTH); done.setForeground(Ui.GOOD); card.add(done); }
+        // A drop bounty can skip the start screenshot (CJ, 2027-01-01).
         if (!counted)
         {
-            card.add(step("Initial screenshot", Json.text(me, "initial")));
+            if (!"final".equals(Json.text(bounty, "pictures"))) { card.add(step("Initial screenshot", Json.text(me, "initial"))); }
             card.add(step("Final screenshot", Json.text(me, "final")));
         }
         long target = Json.number(bounty, "target", 0);
@@ -121,8 +125,12 @@ public final class BountyList extends JPanel
         }
         // Why the plugin isn't counting, in the place a member looks (CJ, 2026-12-27: 120 kills and no plugin count).
         if (!blocked.isEmpty() && !Json.text(bounty, "metric").isEmpty()) { JLabel why = Ui.text(blocked, Ui.CARD_WIDTH); why.setForeground(Ui.WAITING); card.add(why); }
+        // The plugin sends a drop of the hunted item itself, with no password (CJ, 2027-01-01); a screenshot sent by hand needs one.
+        boolean sendsDrops = Json.number(bounty, "huntItem", 0) > 0;
+        if (!counted && sendsDrops) { card.add(Ui.muted("Your drops of this item are sent for you while Event tile drops is on. No password needed.", Ui.CARD_WIDTH)); }
         String password = Json.text(bounty, "password");
-        if (!counted && !password.isEmpty()) { card.add(Ui.muted("Type " + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
+        if (!counted && !password.isEmpty())
+        { card.add(Ui.muted((sendsDrops ? "For a screenshot you send yourself, type " : "Type ") + password + " in your chat box before each screenshot.", Ui.CARD_WIDTH)); }
     }
     /** Kills this session beyond the game count the site last read; 0 when the site's reading is as new, or unknown. */
     public static long waiting(JsonObject kills, Long game)

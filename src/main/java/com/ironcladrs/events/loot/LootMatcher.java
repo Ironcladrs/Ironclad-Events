@@ -35,6 +35,22 @@ public final class LootMatcher
         }
         return false;
     }
+    /**
+     * A drop of an item a bounty this member hunts is after (CJ, 2027-01-01: "When using plugin, when getting
+     * drop, it should auto submit"). Only a hint to send it; the site decides whether it counts.
+     */
+    public static boolean huntedBounty(JsonObject sync, JsonArray items)
+    {
+        for (JsonElement value : Json.array(sync, "bounties"))
+        {
+            if (!value.isJsonObject()) { continue; }
+            JsonObject bounty = value.getAsJsonObject();
+            long hunted = Json.number(bounty, "huntItem", 0);
+            if (hunted <= 0 || !"open".equals(Json.text(bounty, "state")) || !bounty.has("me") || !bounty.get("me").isJsonObject()) { continue; }
+            for (JsonElement item : items) { if (item.isJsonObject() && Json.number(item.getAsJsonObject(), "id", -1) == hunted) { return true; } }
+        }
+        return false;
+    }
     public static String normalize(String value)
     { return Json.norm(value).replaceAll("['‘’ʼ`“”\"]", ""); }
     private static boolean contains(JsonArray values, String needle)

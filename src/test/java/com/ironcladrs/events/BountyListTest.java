@@ -66,6 +66,20 @@ public class BountyListTest
         text = render(Json.array(sync(fresh), "bounties"));
         assertTrue(text, text.contains("No screenshots needed: kills count from when you joined"));
     }
+    // CJ, 2027-01-01: a description box, drops that skip the start screenshot, and plugin drops that need no password.
+    @Test public void aDropBountyShowsItsDescriptionAndNeedsNoStartOrPassword() throws Exception
+    {
+        JsonObject zenyte = mole("none"); zenyte.remove("metric"); zenyte.remove("target");
+        zenyte.addProperty("title", "Most Zenyte shards in a week");
+        zenyte.addProperty("description", "Zenyte is the clan's weakest log slot.\n\nGo get shards!");
+        zenyte.addProperty("pictures", "final"); zenyte.addProperty("huntItem", 19529);
+        String text = render(Json.array(sync(zenyte), "bounties"));
+        assertTrue(text, text.contains("Go get shards!"));
+        assertFalse(text, text.contains("Initial screenshot"));
+        assertTrue(text, text.contains("Final screenshot"));
+        assertTrue(text, text.contains("Your drops of this item are sent for you while Event tile drops is on. No password needed."));
+        assertTrue(text, text.contains("For a screenshot you send yourself, type Molebor"));
+    }
     // CJ, 2026-12-29: "can we have the plugin live update the unofficial progress and then confirm every 5 minutes?"
     @Test public void killsSinceTheSitesReadingShowAtOnce() throws Exception
     {

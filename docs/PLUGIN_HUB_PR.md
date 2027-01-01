@@ -29,11 +29,16 @@ authors=cjlund9
 **Description:**
 
 > Update to 1.1.12 (`docs/audits/2026-12-31.md`). No new dependencies, URLs, menu actions, client scripts,
-> settings or uploads.
+> settings or kinds of upload.
 >
 > - **Finished tiles fold away.** In the plugin's own side panel, once the clan site says a task is finished for
 >   good, done tasks start hidden behind "Show done (N)" and lose their "Counts" line, and Live progress rows that
 >   only count for finished tasks fold behind "Show N finished". Display only: what is uploaded is unchanged.
+> - **Bounty drops send themselves.** When a member who joined a clan bounty gets a drop of the item that bounty is
+>   after, the plugin sends it as a drop (the existing loot upload, under the existing opt-in "Event tile drops"
+>   switch, with a screenshot only when "Screenshots" is on), so the member needs no screenshot or password of their
+>   own. The Bounties tab also shows the bounty's description and skips the start screenshot when the bounty needs
+>   none.
 >
 > Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
