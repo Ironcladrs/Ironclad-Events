@@ -38,7 +38,7 @@ authors=cjlund9
 >   a Domination territory lists what counts for it on its row, with the full list wrapped on hover. While another
 >   sidebar panel is open, the panel waits to redraw until it is opened again.
 >
-> Not yet tested in game by the owner (update this line once it is). Covered by new unit tests, and the Hub rules test passes.
+> Tested in game by the owner. Covered by new unit tests, and the Hub rules test passes.
 >
 > Generated-by: Claude Code
 
