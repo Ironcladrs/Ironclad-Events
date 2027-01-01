@@ -281,7 +281,7 @@ public class IroncladEventsPlugin extends Plugin
             }
             @Override public void respond(long id, String response)
             { if (id >= 0 && Arrays.asList("on_it", "done", "cant").contains(response))
-              { dispatch(generation, () -> outbox.submit("captain", "/recommendations/" + id + "/response", Json.obj("response", response), null, ignored -> {})); } }
+              { dispatch(generation, () -> outbox.submit("captain", "/recommendations/" + id + "/response", Json.obj("response", response), null, result -> { if (result.success()) { sync.soon(); } })); } }
         };
     }
     @Provides IroncladEventsConfig provideConfig(ConfigManager manager) { return manager.getConfig(IroncladEventsConfig.class); }

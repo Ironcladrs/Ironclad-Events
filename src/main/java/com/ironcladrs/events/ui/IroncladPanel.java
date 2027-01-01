@@ -65,6 +65,14 @@ public final class IroncladPanel extends PluginPanel
     private final Map<String, String> memory = new HashMap<>();
     /** Which tab is open: the event, the member's team, or their own claims. */
     private String tab = "event";
+    /**
+     * A sync that changed something while the sidebar shows another panel waits here, and draws once
+     * when this panel opens (CJ, 2027-01-01: "its also just slowing my computer down"): a Domination
+     * map is hundreds of rows, rebuilt every minute in a live event for nobody to see.
+     */
+    private boolean open, stale = true;
+    @Override public void onActivate() { open = true; if (stale) { stale = false; render(); } }
+    @Override public void onDeactivate() { open = false; }
     public IroncladPanel(IroncladEventsConfig config, ItemManager items, Actions actions)
     {
         super(true); this.config = config; this.items = items; this.actions = actions;
@@ -82,7 +90,7 @@ public final class IroncladPanel extends PluginPanel
             // Compared in place: copying both payloads on the Swing thread for every poll was wasted work.
             || !this.state.syncView().equals(state.syncView()) || !this.state.helloView().equals(state.helloView());
         this.state = state; this.unsent = unsent; this.actions = actions;
-        if (changed) { render(); } else if (footer != null) { footer.state(state); footer.unsent(unsent); }
+        if (changed && open) { render(); } else if (changed) { stale = true; } else if (footer != null) { footer.state(state); footer.unsent(unsent); }
     }
     /** Linking progress comes from the linker; a change redraws the setup view. */
     public void link(AccountLinker.State state)

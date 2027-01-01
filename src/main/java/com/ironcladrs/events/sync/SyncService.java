@@ -54,6 +54,8 @@ public class SyncService
      * keeping the session and its events. Several switches changed together send one hello.
      */
     public void switchesChanged() { switchesStale = true; }
+    /** Something the member sent changed what the site shows (a team plan answer): read it again on the next pulse. */
+    public void soon() { next = Instant.EPOCH; }
     public void manual(Instant now)
     {
         if (now.isBefore(lastManual.plusSeconds(10)) || now.isBefore(lastRead.plusSeconds(20))) { return; }

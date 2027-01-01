@@ -183,12 +183,18 @@ public final class EventCard extends JPanel
             {
                 if (++shown > 50) { break; } if (!value.isJsonObject()) { continue; } JsonObject row = value.getAsJsonObject(); long recommendation = Json.number(row, "id", -1);
                 JPanel ask = Ui.column(); ask.setBackground(Ui.BOX_HEAD); ask.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 6)); Ui.gap(body, 6); body.add(ask);
-                String asked = Json.text(row, "text"); int askItem = Pics.itemFor(tasks, asked);
+                // The tile the captain means, above their note (CJ, 2027-01-01: "It also does not attach tile its referencing?").
+                String asked = Json.text(row, "text"), target = Json.text(row, "target"); int askItem = Pics.itemFor(tasks, target.isEmpty() ? asked : target);
                 JPanel question = new JPanel(new BorderLayout(6, 0)); question.setOpaque(false);
                 if (askItem > 0) { question.add(Pics.label(Pics.item(askItem, 20), 20, 20), BorderLayout.WEST); }
-                question.add(Ui.text(asked, Ui.CARD_WIDTH - (askItem > 0 ? 26 : 0)), BorderLayout.CENTER); ask.add(Ui.fit(question));
+                int askWidth = Ui.CARD_WIDTH - (askItem > 0 ? 26 : 0);
+                if (target.isEmpty()) { question.add(Ui.text(asked, askWidth), BorderLayout.CENTER); }
+                else { JPanel lines = Ui.column(); lines.setOpaque(false); lines.add(Ui.bold(target, askWidth)); if (!asked.isEmpty() && !asked.equals(target)) { Ui.gap(lines, 3); lines.add(Ui.text(asked, askWidth)); } question.add(lines, BorderLayout.CENTER); }
+                ask.add(Ui.fit(question));
                 String response = Json.text(row, "response");
                 Ui.gap(ask, 6);
+                JLabel said = Ui.muted(response.isEmpty() ? "Your captain is waiting for your answer." : "You said: " + spoken(response), Ui.CARD_WIDTH);
+                if (response.isEmpty()) { said.setForeground(Ui.GOLD); }
                 if (captainAvailable)
                 {
                     String[][] options = {{"on_it", "On it"}, {"done", "Done"}, {"cant", "Can't"}};
@@ -196,19 +202,19 @@ public final class EventCard extends JPanel
                     for (int i = 0; i < options.length; i++)
                     {
                         String[] o = options[i]; boolean picked = o[0].equals(response);
-                        buttons[i] = Ui.seg(o[1], picked, () -> actions.respond(recommendation, o[0]));
-                        buttons[i].getAccessibleContext().setAccessibleName(o[1] + (picked ? ", your answer" : ""));
+                        // The answer shows at once (CJ, 2027-01-01: "clicking another button does noting until plugin syncs again").
+                        buttons[i] = Ui.seg(o[1], picked, () ->
+                        {
+                            for (int j = 0; j < buttons.length; j++) { Ui.segOn(buttons[j], buttons[j].getText().equals(o[1])); }
+                            Ui.retext(said, "You said: " + spoken(o[0]), Ui.CARD_WIDTH); said.setForeground(Ui.MUTED);
+                            actions.respond(recommendation, o[0]);
+                        });
                     }
                     ask.add(Ui.segs(buttons));
                 }
                 else { ask.add(Ui.muted("Answer this on the site for now.", Ui.CARD_WIDTH)); }
-                String answered = response.replace('_', ' '); answered = answered.isEmpty() ? "" : Character.toUpperCase(answered.charAt(0)) + answered.substring(1);
                 // Unanswered asks wait in gold; an answer is repeated back, muted (design canvas).
-                if (captainAvailable || !response.isEmpty())
-                {
-                    Ui.gap(ask, 6); JLabel said = Ui.muted(response.isEmpty() ? "Your captain is waiting for your answer." : "You said: " + answered, Ui.CARD_WIDTH);
-                    if (response.isEmpty()) { said.setForeground(Ui.GOLD); } ask.add(said);
-                }
+                if (captainAvailable || !response.isEmpty()) { Ui.gap(ask, 6); ask.add(said); }
             }
         }
 
@@ -280,6 +286,10 @@ public final class EventCard extends JPanel
         }
     }
 
+    /** "on_it" → "On it": an answer as the member reads it back. */
+    static String spoken(String response)
+    { String words = response.replace('_', ' '); return words.isEmpty() ? "" : Character.toUpperCase(words.charAt(0)) + words.substring(1); }
+
     /** One territory: name and your count against the count to beat, coloured by who holds it, and a line saying so. */
     static JPanel territory(JsonObject t)
     {
@@ -297,7 +307,13 @@ public final class EventCard extends JPanel
             : "contested".equals(status) ? "Tied, so nobody holds it" : "Nobody has scored yet";
         box.add(Ui.muted(says, Ui.WIDTH - 20));
         String accepts = Json.text(t, "accepts");
-        if (!accepts.isEmpty()) { box.setToolTipText("Counts: " + accepts); }
+        // What counts shows on the row, the full list wrapped on hover (CJ, 2027-01-01: "it doesnt show what drops
+        // are avail until you hover over", and the hover ran off the screen as one line).
+        if (!accepts.isEmpty())
+        {
+            box.add(Ui.muted("Counts: " + TaskList.shortCounts(accepts), Ui.WIDTH - 20));
+            box.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>");
+        }
         return box;
     }
 

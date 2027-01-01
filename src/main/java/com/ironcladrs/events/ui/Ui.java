@@ -112,6 +112,8 @@ public final class Ui
         };
         holder.setOpaque(false); holder.setAlignmentX(Component.LEFT_ALIGNMENT); holder.add(panel, BorderLayout.CENTER); return holder;
     }
+    /** New words for a label made by text(), wrapped at the same width. */
+    public static void retext(JLabel label, String text, int width) { label.setText("<html><body style='width:" + css(width) + "px'>" + html(bounded(text)) + "</body></html>"); }
     public static JLabel muted(String text, int width) { JLabel label = text(text, width); label.setForeground(MUTED); return label; }
     public static JLabel bold(String text, int width)
     { JLabel label = text(text, width); label.setFont(FontManager.getRunescapeBoldFont()); label.setForeground(Color.WHITE); return label; }
@@ -299,11 +301,16 @@ public final class Ui
     public static JButton seg(String text, boolean on, Runnable action)
     {
         JButton b = new JButton(plain(text)); b.setFocusPainted(false); b.setContentAreaFilled(false); b.setOpaque(true);
+        segOn(b, on); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> action.run()); return b;
+    }
+    /** Shows a segment button as chosen or not, at once, without waiting for the next sync. */
+    public static void segOn(JButton b, boolean on)
+    {
         b.setBackground(on ? FILL : BOX_HEAD); b.setForeground(on ? Color.WHITE : MUTED);
         b.setFont(on ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
         b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(on ? GOLD : CARD_EDGE), BorderFactory.createEmptyBorder(5, 2, 5, 2)));
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); b.getAccessibleContext().setAccessibleName(plain(text) + (on ? ", chosen" : ""));
-        b.addActionListener(e -> action.run()); return b;
+        b.getAccessibleContext().setAccessibleName(b.getText() + (on ? ", chosen" : ""));
     }
     /** A row of segment buttons sharing the width. */
     public static JPanel segs(JButton... parts)

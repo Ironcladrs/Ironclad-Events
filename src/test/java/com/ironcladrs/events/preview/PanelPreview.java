@@ -66,7 +66,7 @@ public final class PanelPreview
 			@Override public BufferedImage skill(net.runelite.api.Skill skill) { return square(new java.awt.Color(80, 160, 90), 25, 25); }
 		});
 		SwingUtilities.invokeAndWait(() -> {
-			IroncladPanel panel = new IroncladPanel(config, null, actions);
+			IroncladPanel panel = new IroncladPanel(config, null, actions); panel.onActivate();
 			// "setup" draws the first-run screen: not connected yet.
 			panel.update("setup".equals(view) ? SessionState.empty("Add your plugin key to connect.") : new SessionState(true, "Synced", Instant.now(), hello, sync), 0, actions);
 			// Optional "previewBank": {key: card} draws bank answers waiting to be sent.

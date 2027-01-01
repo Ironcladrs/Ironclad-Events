@@ -35,7 +35,7 @@ public class PanelScrollTest
     {
         SwingUtilities.invokeAndWait(() -> {
             IroncladPanel.Actions actions = mock(IroncladPanel.Actions.class);
-            IroncladPanel panel = new IroncladPanel(new IroncladEventsConfig() {}, null, actions);
+            IroncladPanel panel = new IroncladPanel(new IroncladEventsConfig() {}, null, actions); panel.onActivate();
             try
             {
                 JsonArray tasks = new JsonArray();
@@ -55,6 +55,23 @@ public class PanelScrollTest
                 Rectangle bottom = SwingUtilities.convertRectangle(footer.getParent(), footer.getBounds(), (Container) viewport.getView());
                 scroll.getVerticalScrollBar().setValue(scroll.getVerticalScrollBar().getMaximum()); layout(wrapper);
                 assertTrue("Footer can be reached", viewport.getViewRect().contains(bottom));
+            }
+            finally { panel.stop(); }
+        });
+    }
+    /** A sync while another sidebar panel is open draws nothing until this one opens (CJ, 2027-01-01: "its also just slowing my computer down"). */
+    @Test public void aSyncWhileHiddenWaitsUntilThePanelOpens() throws Exception
+    {
+        SwingUtilities.invokeAndWait(() -> {
+            IroncladPanel.Actions actions = mock(IroncladPanel.Actions.class);
+            IroncladPanel panel = new IroncladPanel(new IroncladEventsConfig() {}, null, actions);
+            try
+            {
+                JsonArray events = new JsonArray(); events.add(Json.obj("id", 1, "name", "Hidden redraw", "typeLabel", "Domination", "state", "live", "tasks", new JsonArray()));
+                panel.update(new SessionState(true, "Connected", Instant.now(), new JsonObject(), Json.obj("events", events)), 0, actions);
+                assertEquals("nothing is drawn while hidden", 0, syncButtons(panel).size());
+                panel.onActivate();
+                assertEquals("opening the panel draws it", 1, syncButtons(panel).size());
             }
             finally { panel.stop(); }
         });
