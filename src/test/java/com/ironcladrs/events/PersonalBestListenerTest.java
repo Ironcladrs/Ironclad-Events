@@ -35,4 +35,21 @@ public class PersonalBestListenerTest
         assertSame(wave, PersonalBestListener.latest(wave, total));
         assertNull(PersonalBestListener.parseTiming("Preparation time: 1:00 (new personal best)"));
     }
+    // CJ, 2027-01-01: "everything classified as solo and times are just from ocellus". The total line is the
+    // game's own (as Dink's tests quote it); only it may go with the Fractured Archive's count.
+    @Test public void theFracturedArchiveTakesOnlyItsTotalLine()
+    {
+        PersonalBestListener.Timing ocellus = PersonalBestListener.parseTiming("Challenge complete: Ocellus. Duration: 6:41.40 (new personal best)");
+        PersonalBestListener.Timing total = PersonalBestListener.parseTiming("The Fractured Archive: Total completion time: 25:21.60 (new personal best)");
+        assertFalse(ocellus.archive); assertTrue(total.archive); assertEquals(1521600, total.ms); assertTrue(total.newBest);
+        assertFalse("Ocellus's time never goes with the raid's count", PersonalBestListener.fits(ocellus, "Fractured Archive"));
+        assertTrue(PersonalBestListener.fits(total, "Fractured Archive"));
+        assertFalse(PersonalBestListener.fits(total, "Vorkath"));
+        assertTrue(PersonalBestListener.fits(ocellus, "Vorkath"));
+        assertSame(total, PersonalBestListener.latest(ocellus, total));
+        assertSame("a room line after the total does not replace it", total, PersonalBestListener.latest(total, ocellus));
+        PersonalBestListener.Timing old = PersonalBestListener.parseTiming("The Fractured Archive: Total completion time: 25:21.80. Personal best: 25:21.60");
+        assertTrue(old.archive); assertFalse(old.newBest);
+        assertTrue(PersonalBestListener.isArchive("The Fractured Archive")); assertFalse(PersonalBestListener.isArchive("Ocellus"));
+    }
 }
