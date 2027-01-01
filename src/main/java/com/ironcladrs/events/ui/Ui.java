@@ -203,7 +203,7 @@ public final class Ui
      * for territories"): arrow, name, a tag on the right, a line under it; shut until opened. Its open
      * state lives in the same set as the boxes, as "open:" + key, so a sync never folds it again.
      */
-    public static JPanel fold(JPanel parent, String key, String title, JComponent tag, String line, Set<String> closed)
+    public static JPanel fold(JPanel parent, String key, String title, JComponent tag, String line, Set<String> closed, java.util.function.Consumer<JPanel> fill)
     {
         String openKey = "open:" + key;
         JPanel wrap = column(); wrap.setOpaque(false);
@@ -215,8 +215,12 @@ public final class Ui
         head.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         JLabel under = line == null || line.isEmpty() ? null : muted(line, WIDTH - 16);
         if (under != null) { under.setBorder(BorderFactory.createEmptyBorder(0, 16, 2, 0)); }
+        // The rows are built the first time the fold opens, not on every redraw: a Domination map is
+        // about 75 territories, nearly all shut (CJ, 2027-01-01: "its also just slowing my computer down").
+        boolean[] filled = {false};
         Runnable paint = () -> {
             boolean open = closed.contains(openKey);
+            if (open && !filled[0]) { filled[0] = true; fill.accept(body); }
             name.setIcon(new Chevron(open)); name.setIconTextGap(6); body.setVisible(open);
             head.getAccessibleContext().setAccessibleName(plain(title) + (open ? ", open" : ", shut")); head.setToolTipText(open ? "Hide territories" : "Show territories");
         };

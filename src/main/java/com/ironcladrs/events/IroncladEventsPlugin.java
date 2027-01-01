@@ -172,7 +172,7 @@ public class IroncladEventsPlugin extends Plugin
         PlayerGuard.Identity old = guard.identity(); guard.deactivate();
         if (ticker != null) { ticker.cancel(false); ticker = null; }
         linker.cancel(); linker.listen(ignored -> {});
-        subscriptions.forEach(eventBus::unregister); subscriptions.clear(); work.stop(); com.ironcladrs.events.filters.Rules.clear();
+        subscriptions.forEach(eventBus::unregister); subscriptions.clear(); work.stop(); com.ironcladrs.events.filters.Rules.clear(); com.ironcladrs.events.loot.LootMatcher.clear();
         clientThread.invoke(() -> {
             api.cancelEverything(); outbox.clear(); screenshots.shutdown(); resetSession();
             if (old != null) { api.request(old, "DELETE", "/session", null, null, null, ignored -> {}); }

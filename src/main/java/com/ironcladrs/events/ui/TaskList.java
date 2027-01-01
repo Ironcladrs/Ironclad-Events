@@ -25,6 +25,7 @@ public final class TaskList extends JPanel
 {
     static final int FIRST = 12;
     private final List<JComponent> rows = new ArrayList<>();
+    private final List<Runnable> builders = new ArrayList<>();
     private final List<String> labels = new ArrayList<>();
     private final List<JComponent> headings = new ArrayList<>();
     private final List<Integer> headingOf = new ArrayList<>();
@@ -62,30 +63,12 @@ public final class TaskList extends JPanel
                     title.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0)); title.setAlignmentX(Component.LEFT_ALIGNMENT); add(title); headings.add(title);
                 }
             }
-            String title = Json.text(task, "label"); boolean isDone = Json.flag(task, "done");
-            JPanel row = new JPanel(new BorderLayout(6, 0)); row.setOpaque(false); row.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-            row.add(icon(task, items), BorderLayout.WEST);
-            JLabel name = Ui.linked(Ui.text(title, 118), Json.text(task, "url")); name.setForeground(isDone ? Ui.MUTED : Color.WHITE);
-            row.add(name, BorderLayout.CENTER);
-            String progress = Json.text(task, "progressText"), shortText = shortProgress(progress);
-            JLabel value = new JLabel(isDone ? "Done" : shortText.isEmpty() ? "Open" : shortText); value.setFont(FontManager.getRunescapeSmallFont());
-            value.setForeground(isDone ? Ui.DONE : Ui.MUTED); value.setToolTipText(progress.isEmpty() ? null : Ui.plain(progress)); row.add(value, BorderLayout.EAST);
-            Ui.fit(row);
-            JComponent wrapped = row;
-            JPanel stack = null;
-            if (shortText.isEmpty() && !progress.isEmpty() && !isDone)
-            { stack = Ui.column(); stack.setOpaque(false); stack.add(row); JLabel line = Ui.muted(progress, Ui.WIDTH - 26); line.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0)); stack.add(line); }
-            // What counts for it, in the staff's own words (2026-11-27: "show what is accepted"), cut to the first three
-            // so a raid's dozen uniques doesn't fill the list (2026-12-09); the full list is in the tooltip and the search.
-            String accepts = Json.text(task, "accepts");
-            if (!accepts.isEmpty() && !Json.flag(task, "finished"))
-            {
-                if (stack == null) { stack = Ui.column(); stack.setOpaque(false); stack.add(row); }
-                JLabel counts = Ui.muted("Counts: " + shortCounts(accepts), Ui.WIDTH - 26); counts.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0));
-                counts.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>"); stack.add(counts);
-            }
-            if (stack != null) { wrapped = Ui.fit(stack); }
-            rows.add(wrapped); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); doneRows.add(isDone); if (isDone) { doneCount++; } if (Json.flag(task, "finished")) { finishedCount++; } add(wrapped);
+            String title = Json.text(task, "label"); boolean isDone = Json.flag(task, "done"); String accepts = Json.text(task, "accepts");
+            // A row is drawn the first time it shows (filter), not for every task on every redraw: most of a long
+            // list sits behind "Show all" (CJ, 2027-01-01: "its also just slowing my computer down").
+            JPanel holder = Ui.column(); holder.setOpaque(false); holder.setVisible(false);
+            builders.add(() -> holder.add(row(task, items)));
+            rows.add(holder); labels.add(Json.norm(title + " " + category + " " + Json.text(task, "category") + " " + Json.text(task, "search") + " " + accepts)); headingOf.add(headings.size() - 1); doneRows.add(isDone); if (isDone) { doneCount++; } if (Json.flag(task, "finished")) { finishedCount++; } add(holder);
         }
         more = Ui.textLink("Show all", () -> { all = !all; filter(); });
         add(more);
@@ -96,6 +79,34 @@ public final class TaskList extends JPanel
             @Override public void changedUpdate(DocumentEvent e) { query = Json.norm(search.getText()); filter(); }
         });
         filter();
+    }
+    /** One task's row: picture, name, progress, and what counts. */
+    private static JComponent row(JsonObject task, ItemManager items)
+    {
+        String title = Json.text(task, "label"); boolean isDone = Json.flag(task, "done");
+        JPanel row = new JPanel(new BorderLayout(6, 0)); row.setOpaque(false); row.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        row.add(icon(task, items), BorderLayout.WEST);
+        JLabel name = Ui.linked(Ui.text(title, 118), Json.text(task, "url")); name.setForeground(isDone ? Ui.MUTED : Color.WHITE);
+        row.add(name, BorderLayout.CENTER);
+        String progress = Json.text(task, "progressText"), shortText = shortProgress(progress);
+        JLabel value = new JLabel(isDone ? "Done" : shortText.isEmpty() ? "Open" : shortText); value.setFont(FontManager.getRunescapeSmallFont());
+        value.setForeground(isDone ? Ui.DONE : Ui.MUTED); value.setToolTipText(progress.isEmpty() ? null : Ui.plain(progress)); row.add(value, BorderLayout.EAST);
+        Ui.fit(row);
+        JComponent wrapped = row;
+        JPanel stack = null;
+        if (shortText.isEmpty() && !progress.isEmpty() && !isDone)
+        { stack = Ui.column(); stack.setOpaque(false); stack.add(row); JLabel line = Ui.muted(progress, Ui.WIDTH - 26); line.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0)); stack.add(line); }
+        // What counts for it, in the staff's own words (2026-11-27: "show what is accepted"), cut to the first three
+        // so a raid's dozen uniques doesn't fill the list (2026-12-09); the full list is in the tooltip and the search.
+        String accepts = Json.text(task, "accepts");
+        if (!accepts.isEmpty() && !Json.flag(task, "finished"))
+        {
+            if (stack == null) { stack = Ui.column(); stack.setOpaque(false); stack.add(row); }
+            JLabel counts = Ui.muted("Counts: " + shortCounts(accepts), Ui.WIDTH - 26); counts.setBorder(BorderFactory.createEmptyBorder(0, 26, 2, 0));
+            counts.setToolTipText("<html><body style='width:220px'>Counts: " + Ui.html(Ui.plain(accepts)) + "</body></html>"); stack.add(counts);
+        }
+        if (stack != null) { wrapped = Ui.fit(stack); }
+        return wrapped;
     }
     /** "a, b, c, d, e" → "a, b, c and 2 more"; three or fewer stay whole. */
     static String shortCounts(String accepts)
@@ -125,6 +136,7 @@ public final class TaskList extends JPanel
             if (match) { matched++; }
             boolean visible = match && (!query.isEmpty() || all || shown < FIRST);
             if (visible) { shown++; }
+            if (visible && builders.get(i) != null) { builders.get(i).run(); builders.set(i, null); }
             rows.get(i).setVisible(visible); if (visible && headingOf.get(i) >= 0) { headingUsed[headingOf.get(i)] = true; }
         }
         for (int h = 0; h < headings.size(); h++) { headings.get(h).setVisible(headingUsed[h]); }

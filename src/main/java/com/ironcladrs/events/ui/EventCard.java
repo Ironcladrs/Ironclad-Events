@@ -275,14 +275,15 @@ public final class EventCard extends JPanel
             JLabel tag = Ui.pill("yours".equals(status) ? "Yours" : "theirs".equals(status) ? "Theirs" : "Open", "yours".equals(status) ? Ui.DONE : "theirs".equals(status) ? Ui.RED_TEXT : Ui.MUTED);
             JsonArray territories = Json.array(row, "territories");
             if (territories.size() == 0) { body.add(Ui.line(tag, Ui.bold(Json.text(row, "name"), Ui.CARD_WIDTH - 60))); body.add(Ui.muted(Json.text(row, "text"), Ui.WIDTH)); continue; }
-            JPanel list = Ui.fold(body, key + "kingdom:" + Json.text(row, "name"), Json.text(row, "name"), tag, Json.text(row, "text"), closed);
-            int m = 0;
-            for (JsonElement t : territories)
-            {
-                if (!t.isJsonObject()) { continue; } JsonObject territory = t.getAsJsonObject();
-                if (m++ > 0) { Ui.gap(list, 4); }
-                list.add(territory(territory));
-            }
+            Ui.fold(body, key + "kingdom:" + Json.text(row, "name"), Json.text(row, "name"), tag, Json.text(row, "text"), closed, list -> {
+                int m = 0;
+                for (JsonElement t : territories)
+                {
+                    if (!t.isJsonObject()) { continue; } JsonObject territory = t.getAsJsonObject();
+                    if (m++ > 0) { Ui.gap(list, 4); }
+                    list.add(territory(territory));
+                }
+            });
         }
     }
 

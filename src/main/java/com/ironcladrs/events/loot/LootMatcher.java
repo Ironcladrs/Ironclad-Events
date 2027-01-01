@@ -25,12 +25,12 @@ public final class LootMatcher
             if (!valueEvent.isJsonObject()) { continue; }
             JsonObject event = valueEvent.getAsJsonObject();
             if (!SessionState.inWindow(event, at)) { continue; }
-            JsonObject match = Json.object(event, "match");
-            if ("all".equals(Json.text(match, "mode")) || contains(Json.array(match, "sources"), source)) { return true; }
+            Lists lists = lists(events, event);
+            if (lists.all || lists.sources.contains(normalize(source))) { return true; }
             for (JsonElement item : items)
             {
                 JsonObject i = item.getAsJsonObject();
-                if (contains(Json.array(match, "itemIds"), Json.text(i, "id")) || contains(Json.array(match, "names"), Json.text(i, "name"))) { return true; }
+                if (lists.itemIds.contains(normalize(Json.text(i, "id"))) || lists.names.contains(normalize(Json.text(i, "name")))) { return true; }
             }
         }
         return false;
@@ -53,6 +53,27 @@ public final class LootMatcher
     }
     public static String normalize(String value)
     { return Json.norm(value).replaceAll("['‘’ʼ`“”\"]", ""); }
-    private static boolean contains(JsonArray values, String needle)
-    { for (JsonElement value : values) { if (value.isJsonPrimitive() && normalize(value.getAsString()).equals(normalize(needle))) { return true; } } return false; }
+
+    // ── Each event's lists, normalised once per sync ─────────────────────────
+    // Two Domination events send thousands of names; normalising each with a regex on every drop took
+    // about 50 ms of the game thread per drop (CJ, 2027-01-01: "its also just slowing my computer down").
+    // Only the current sync's events are kept: a new sync is a new array, and the old sets go with it.
+    private static final class Lists
+    {
+        final boolean all; final java.util.Set<String> sources, itemIds, names;
+        Lists(JsonObject match)
+        { all = "all".equals(Json.text(match, "mode")); sources = set(Json.array(match, "sources")); itemIds = set(Json.array(match, "itemIds")); names = set(Json.array(match, "names")); }
+        private static java.util.Set<String> set(JsonArray values)
+        { java.util.Set<String> out = new java.util.HashSet<>(); for (JsonElement value : values) { if (value.isJsonPrimitive()) { out.add(normalize(value.getAsString())); } } return out; }
+    }
+    private static final class Cache { final JsonArray events; final java.util.Map<JsonObject, Lists> lists = new java.util.IdentityHashMap<>(); Cache(JsonArray events) { this.events = events; } }
+    private static volatile Cache cache;
+    private static Lists lists(JsonArray events, JsonObject event)
+    {
+        Cache current = cache;
+        if (current == null || current.events != events) { current = new Cache(events); cache = current; }
+        synchronized (current) { return current.lists.computeIfAbsent(event, e -> new Lists(Json.object(e, "match"))); }
+    }
+    /** Lets go of the last sync's lists (the plugin was turned off). */
+    public static void clear() { cache = null; }
 }
